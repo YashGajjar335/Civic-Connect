@@ -73,8 +73,9 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
   }
 
   void _onCreateAccountPressed() {
+    FocusScope.of(context).unfocus();
     unawaited(AppTelemetry.logEvent('navigate_to_register'));
-    Navigator.of(context).pushReplacementNamed(AppRoutes.register);
+    Navigator.of(context).pushNamed(AppRoutes.register);
   }
 
   @override
@@ -99,9 +100,11 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
               parameters: {'method': 'email'},
             ),
           );
-          Navigator.of(
-            context,
-          ).pushReplacementNamed(AppRoutes.home, arguments: state.session);
+          Navigator.of(context).pushNamedAndRemoveUntil(
+            AppRoutes.home,
+            (_) => false,
+            arguments: state.session,
+          );
         }
       },
       builder: (context, state) {
@@ -114,94 +117,89 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
             ? ResFonts.spaceXl.r
             : ResFonts.spaceXl.w;
 
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AppConstants.railMaxWidth,
-            ),
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                horizontalPadding,
-                32.h + safePadding.top,
-                horizontalPadding,
-                32.h + safePadding.bottom,
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                maxWidth: AppConstants.railMaxWidth,
               ),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: CivicBrandLogo(),
-                    ),
-                    SizedBox(height: 32.h),
-                    Text(
-                      'Welcome back',
-                      style: ResTextStyles.authTitle.copyWith(fontSize: 29.sp),
-                    ),
-                    SizedBox(height: 7.h),
-                    Text(
-                      'Sign in to view your local reports and saved places.',
-                      style: ResTextStyles.subtitle.copyWith(fontSize: 14.sp),
-                    ),
-                    SizedBox(height: 24.h),
-                    _buildFieldLabel('Email'),
-                    SizedBox(height: 7.h),
-                    CommonTextField(
-                      controller: _emailController,
-                      focusNode: _emailFocus,
-                      hint: 'Enter your email address',
-                      enabled: !isLoading,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.email],
-                      validator: Validator.isEmail,
-                      onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
-                    ),
-                    SizedBox(height: 18.h),
-                    _buildFieldLabel('Password'),
-                    SizedBox(height: 7.h),
-                    CommonTextField(
-                      controller: _passwordController,
-                      focusNode: _passwordFocus,
-                      hint: 'Enter your password',
-                      isPassword: true,
-                      enabled: !isLoading,
-                      textInputAction: TextInputAction.done,
-                      autofillHints: const [AutofillHints.password],
-                      validator: (value) => Validator.isPassword(
-                        value,
-                        minLength: AppConstants.passwordMinLength,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPadding,
+                  32.h + safePadding.top,
+                  horizontalPadding,
+                  32.h + safePadding.bottom,
+                ),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: CivicBrandLogo(),
                       ),
-                      onFieldSubmitted: (_) => _onSignInPressed(),
-                    ),
-                    SizedBox(height: 24.h),
-                    CommonButton(
-                      label: 'Sign in',
-                      isLoading: isLoading,
-                      onPressed: _onSignInPressed,
-                    ),
-                    SizedBox(height: 14.h),
-                    CommonButton(
-                      label: 'Create an account',
-                      variant: CommonButtonVariant.soft,
-                      onPressed: isLoading ? null : _onCreateAccountPressed,
-                    ),
-                  ],
+                      SizedBox(height: 32.h),
+                      Text(
+                        'Welcome back',
+                        style: ResTextStyles.authTitle.copyWith(
+                          fontSize: 29.sp,
+                        ),
+                      ),
+                      SizedBox(height: 7.h),
+                      Text(
+                        'Sign in to view your local reports and saved places.',
+                        style: ResTextStyles.subtitle.copyWith(fontSize: 14.sp),
+                      ),
+                      SizedBox(height: 24.h),
+                      CommonTextField(
+                        title: 'Email',
+                        controller: _emailController,
+                        focusNode: _emailFocus,
+                        hint: 'Enter your email address',
+                        enabled: !isLoading,
+                        keyboardType: TextInputType.emailAddress,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.email],
+                        validator: Validator.isEmail,
+                        onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
+                      ),
+                      SizedBox(height: 18.h),
+                      CommonTextField(
+                        title: 'Password',
+                        controller: _passwordController,
+                        focusNode: _passwordFocus,
+                        hint: 'Enter your password',
+                        isPassword: true,
+                        enabled: !isLoading,
+                        textInputAction: TextInputAction.done,
+                        autofillHints: const [AutofillHints.password],
+                        validator: (value) =>
+                            Validator.isEmpty(value, fieldName: 'Password'),
+                        onFieldSubmitted: (_) => _onSignInPressed(),
+                      ),
+                      SizedBox(height: 24.h),
+                      CommonButton(
+                        label: 'Sign in',
+                        isLoading: isLoading,
+                        onPressed: _onSignInPressed,
+                      ),
+                      SizedBox(height: 14.h),
+                      CommonButton(
+                        label: 'Create an account',
+                        variant: CommonButtonVariant.soft,
+                        onPressed: isLoading ? null : _onCreateAccountPressed,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         );
       },
-    );
-  }
-
-  Widget _buildFieldLabel(String text) {
-    return Text(
-      text,
-      style: ResTextStyles.fieldLabel.copyWith(fontSize: 14.sp),
     );
   }
 }

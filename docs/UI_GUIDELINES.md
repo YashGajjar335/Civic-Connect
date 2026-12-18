@@ -25,3 +25,9 @@
 - Use `ListView.builder` / `GridView.builder` for dynamic/long lists.
 - Never wrap scrollable lists in `SafeArea` (apply bottom safe-area inset to scrollable padding instead).
 - Prefer `const` constructors where possible and maintain accessible touch targets (`>= 48x48`).
+
+## Keyboard, Dynamic Elements & Overflow Prevention
+
+- Every screen with text inputs must handle keyboard visibility cleanly via `SingleChildScrollView` / `ListView` with default `ScrollViewKeyboardDismissBehavior.manual` and tap-outside unfocus (never `onDrag` or custom swipe overrides that conflict with scrolling or platform back/swipe-back navigation) so all fields and action buttons remain reachable without `RenderFlex` overflow.
+- Avoid rigid fixed heights on dynamic layouts; support portrait, landscape, and compact viewports safely.
+- Ensure dropdowns (`isExpanded: true`, bounded `menuMaxHeight`), bottom sheets (`isScrollControlled: true`, `viewInsets` bottom padding, scrollable body), dialogs (`ConstrainedBox` + `SingleChildScrollView`), and popups never cause `RenderFlex` overflow or inaccessible content.

@@ -27,7 +27,7 @@ Widget _buildTestApp(ApiBaseHelper apiHelper) {
 
 void main() {
   testWidgets(
-    'LoginScreen validates empty/weak fields and displays error snackbar on 401',
+    'LoginScreen requires non-empty email/password and displays error snackbar on 401',
     (tester) async {
       final helper = ApiBaseHelper(
         baseUrl: 'https://api.example.com/v1',
@@ -47,48 +47,23 @@ void main() {
       expect(find.text('Email is required.'), findsOneWidget);
       expect(find.text('Password is required.'), findsOneWidget);
 
-      // Weak password fails strict password policy
+      // Whitespace-only password still triggers required error
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Enter your email address'),
         'user@example.com',
       );
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Enter your password'),
-        'weakpass1',
+        '   ',
       );
       await tester.tap(find.text('Sign in'));
       await tester.pump();
-      expect(
-        find.text('Password must contain at least one uppercase letter.'),
-        findsOneWidget,
-      );
+      expect(find.text('Password is required.'), findsOneWidget);
 
+      // Any non-empty password passes sign-in validation without complexity rules
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Enter your password'),
-        'Weakpass!',
-      );
-      await tester.tap(find.text('Sign in'));
-      await tester.pump();
-      expect(
-        find.text('Password must contain at least one number.'),
-        findsOneWidget,
-      );
-
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Enter your password'),
-        'Weakpass1',
-      );
-      await tester.tap(find.text('Sign in'));
-      await tester.pump();
-      expect(
-        find.text('Password must contain at least one special character.'),
-        findsOneWidget,
-      );
-
-      // Valid inputs submit to repo and show failure message
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Enter your password'),
-        'Civic@123',
+        'secret',
       );
       await tester.tap(find.text('Sign in'));
       await tester.pumpAndSettle();
@@ -153,4 +128,25 @@ void main() {
 
     await tester.binding.setSurfaceSize(null);
   });
+
+  testWidgets(
+    'LoginScreen pushes RegisterScreen so back navigation returns to LoginScreen',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(393, 852));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final helper = ApiBaseHelper(baseUrl: 'https://api.example.com/v1');
+      await tester.pumpWidget(_buildTestApp(helper));
+
+      await tester.tap(find.text('Create an account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Create an account'), findsOneWidget);
+
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      expect(navigator.canPop(), isTrue);
+      await navigator.maybePop();
+      await tester.pumpAndSettle();
+      expect(find.text('Welcome back'), findsOneWidget);
+    },
+  );
 }

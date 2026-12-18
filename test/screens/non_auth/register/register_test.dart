@@ -50,7 +50,7 @@ void main() {
 
       await tester.pumpWidget(_buildTestApp(helper));
 
-      expect(find.byType(SingleChildScrollView), findsNothing);
+      expect(find.byType(SingleChildScrollView), findsOneWidget);
       expect(find.text('Create an account'), findsOneWidget);
       expect(
         find.text(
@@ -58,16 +58,30 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.text('Password must contain:'), findsOneWidget);
-      expect(find.text('Must contain a capital letter'), findsOneWidget);
-      expect(find.text('Must contain a small letter'), findsOneWidget);
-      expect(find.text('Must contain a number'), findsOneWidget);
-      expect(find.text('Must contain a special character'), findsOneWidget);
-      expect(find.text('Minimum 8 characters'), findsOneWidget);
       expect(
-        find.text('Confirm password must match the original password.'),
+        find.text(
+          'NOTE: Password must be at least 8 characters long and include at least one uppercase letter, one lowercase letter, one number, and one special character.',
+        ),
         findsOneWidget,
       );
+      expect(
+        find.text('NOTE: Confirm password must match the original password.'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'NOTE: Required for resident identity verification when submitting civic reports.',
+        ),
+        findsOneWidget,
+      );
+
+      // All 5 Sign Up text input fields share identical height
+      final textFormFields = find.byType(TextFormField);
+      expect(textFormFields, findsNWidgets(5));
+      final firstFieldHeight = tester.getSize(textFormFields.at(0)).height;
+      for (var i = 1; i < 5; i++) {
+        expect(tester.getSize(textFormFields.at(i)).height, firstFieldHeight);
+      }
 
       // Empty submit shows required validation errors for every field without scrolling
       await tester.tap(find.text('Create account'));
@@ -168,21 +182,76 @@ void main() {
   );
 
   testWidgets(
-    'RegisterScreen renders cleanly on iPhone 16 and desktop viewports',
+    'RegisterScreen renders cleanly on iPhone 16, open keyboard, landscape, and desktop viewports',
     (tester) async {
       final helper = ApiBaseHelper(baseUrl: 'https://api.example.com/v1');
 
       await tester.binding.setSurfaceSize(const Size(393, 852));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(_buildTestApp(helper));
       expect(find.text('Create an account'), findsOneWidget);
       expect(find.text('Civic Connect · Surat'), findsNothing);
 
+      // Simulate open soft keyboard (320px bottom inset on iPhone 16)
+      tester.view.viewInsets = FakeViewPadding(
+        bottom: 320 * tester.view.devicePixelRatio,
+      );
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Create account'), findsOneWidget);
+
+      // Clear keyboard and verify landscape mobile orientation (852 x 393)
+      tester.view.resetViewInsets();
+      await tester.binding.setSurfaceSize(const Size(852, 393));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Create account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Create account'), findsOneWidget);
+
+      // Verify desktop viewport (1280 x 800)
       await tester.binding.setSurfaceSize(const Size(1280, 800));
       await tester.pumpAndSettle();
       expect(find.text('Create an account'), findsOneWidget);
       expect(find.text('Civic Connect · Surat'), findsOneWidget);
+    },
+  );
 
-      await tester.binding.setSurfaceSize(null);
+  testWidgets(
+    'RegisterScreen preserves focus during scroll and dismisses keyboard on outside tap',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(393, 852));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final helper = ApiBaseHelper(baseUrl: 'https://api.example.com/v1');
+      await tester.pumpWidget(_buildTestApp(helper));
+
+      await tester.tap(
+        find.widgetWithText(TextFormField, 'Enter your full name'),
+      );
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus, isNotNull);
+      expect(FocusManager.instance.primaryFocus!.hasPrimaryFocus, isTrue);
+
+      // Vertical drag when keyboard is open does not unfocus/dismiss keyboard
+      tester.view.viewInsets = FakeViewPadding(
+        bottom: 320 * tester.view.devicePixelRatio,
+      );
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pump();
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -120),
+      );
+      await tester.pumpAndSettle();
+      expect(FocusManager.instance.primaryFocus?.context, isNotNull);
+      expect(FocusManager.instance.primaryFocus is FocusScopeNode, isFalse);
+
+      // Tapping non-input header area dismisses focus cleanly
+      await tester.tap(find.text('Create an account'));
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus is FocusScopeNode, isTrue);
     },
   );
 }

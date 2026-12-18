@@ -48,7 +48,7 @@ class AuthSplitLayout extends StatelessWidget {
     return ColoredBox(
       color: ResColors.canvasBg,
       child: Center(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: EdgeInsets.all(32.r),
           child: Column(
             mainAxisSize: MainAxisSize.min,

@@ -24,4 +24,13 @@ description: Strict UI widget creation, reuse, CommonTextField, and centralized 
 
 - Initialize `ScreenUtilInit` in `lib/main.dart` with iPhone 16 (`iOS 16`) logical dimensions `AppConstants.designSize` (`Size(393, 852)`), `minTextAdapt: true`, and `fontSizeResolver: FontSizeResolvers.radius`.
 - Always use `flutter_screenutil` extensions for UI dimensions and typography: `.h` for heights/vertical spacing, `.w` for widths/horizontal spacing, `.sp` for font sizes, and `.r` for border radii (except desktop breakpoint comparisons in `LayoutBuilder`).
-- Keep `RegisterScreen` non-scrollable so all fields, validation notes, and actions fit cleanly on the iPhone 16 viewport (`393 x 852`).
+
+## Keyboard, Dynamic Content & Overflow Prevention (Global Rule)
+
+- **Always account for keyboard visibility (`viewInsets`)** on every screen with inputs: keep `Scaffold.resizeToAvoidBottomInset: true` (default), wrap form/page content in `SingleChildScrollView` / `ListView` using default `ScrollViewKeyboardDismissBehavior.manual` (so scrolling never closes the keyboard or conflicts with drag/navigation gestures), and dismiss the keyboard via an explicit tap outside inputs (`GestureDetector(behavior: HitTestBehavior.translucent, onTap: () => FocusManager.instance.primaryFocus?.unfocus())`) while preserving standard platform back/swipe-back navigation stacks (`pushNamed` / `pop`).
+- **Avoid rigid fixed heights** on screen containers or cards that hold variable text, validation errors, dropdowns, or dynamic lists; prefer `ConstrainedBox`, `Flexible`/`Expanded`, and scrollable viewports so content adapts safely across portrait, landscape, and compact viewports.
+- **Make expandable & overlay UI overflow-safe:**
+  - **Bottom sheets:** Use `isScrollControlled: true`, respect `MediaQuery.viewInsetsOf(context)` bottom padding, and wrap content in `SingleChildScrollView` / `ListView` inside `SafeArea`.
+  - **Dialogs & popups:** Constrain width/height with `ConstrainedBox` and wrap multi-line or form content in `SingleChildScrollView`.
+  - **Dropdowns & menus:** Use `isExpanded: true` (or `Flexible`) inside `Row`s and set bounded menu heights (`menuMaxHeight`) so long labels or large option lists never overflow.
+- **No screen may produce `RenderFlex` overflow, layout exceptions, or inaccessible content** when the keyboard, dropdowns, bottom sheets, dialogs, or popups are opened across mobile, tablet, desktop, or landscape orientations.

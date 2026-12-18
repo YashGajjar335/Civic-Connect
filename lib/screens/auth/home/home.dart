@@ -64,7 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
               constraints: const BoxConstraints(
                 maxWidth: AppConstants.railMaxWidth,
               ),
-              child: Padding(
+              child: SingleChildScrollView(
                 padding: EdgeInsets.all(ResFonts.spaceLg.r),
                 child: Container(
                   padding: EdgeInsets.all(ResFonts.spaceLg.r),

@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+import 'package:civic_connect/res/res_colors.dart';
 import 'package:civic_connect/res/res_fonts.dart';
+import 'package:civic_connect/res/res_text_styles.dart';
+import 'package:civic_connect/utils/constant.dart';
 
-/// Reusable text input field wrapping [TextFormField] with consistent styling,
-/// password visibility toggling, and validation support.
+/// Reusable text input field wrapping [TextFormField] with an optional
+/// external [title], uniform input height/padding, password visibility
+/// toggling, validation support, and an optional `NOTE:` footer.
 class CommonTextField extends StatefulWidget {
   /// Controls the text being edited.
   final TextEditingController? controller;
@@ -13,11 +17,17 @@ class CommonTextField extends StatefulWidget {
   /// Controls the focus state of this field.
   final FocusNode? focusNode;
 
-  /// Optional label displayed above or inside the input decoration.
+  /// Optional title displayed above the input field.
+  final String? title;
+
+  /// Optional label displayed inside the input decoration.
   final String? label;
 
   /// Optional placeholder text shown when the field is empty.
   final String? hint;
+
+  /// Optional note displayed below the input field prefixed with `NOTE:`.
+  final String? note;
 
   /// Optional widget rendered before the editable area.
   final Widget? prefixIcon;
@@ -93,8 +103,10 @@ class CommonTextField extends StatefulWidget {
     super.key,
     this.controller,
     this.focusNode,
+    this.title,
     this.label,
     this.hint,
+    this.note,
     this.prefixIcon,
     this.suffixIcon,
     this.isPassword = false,
@@ -150,12 +162,19 @@ class _CommonTextFieldState extends State<CommonTextField> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final isWide =
+        MediaQuery.sizeOf(context).width >= AppConstants.desktopBreakpoint;
+    final horizontalInset = isWide ? 14.r : 14.w;
     final effectiveSuffix =
         widget.suffixIcon ??
         (widget.isPassword
             ? IconButton(
                 onPressed: widget.enabled ? _toggleVisibility : null,
                 tooltip: _obscureText ? 'Show password' : 'Hide password',
+                padding: EdgeInsets.zero,
+                visualDensity: VisualDensity.compact,
+                constraints: BoxConstraints.tightFor(width: 36.r, height: 22.h),
+                iconSize: 20.r,
                 icon: Icon(
                   _obscureText
                       ? Icons.visibility_off_outlined
@@ -168,13 +187,25 @@ class _CommonTextFieldState extends State<CommonTextField> {
     final effectiveDecoration = baseDecoration.copyWith(
       labelText: baseDecoration.labelText ?? widget.label,
       hintText: baseDecoration.hintText ?? widget.hint,
+      hintStyle:
+          baseDecoration.hintStyle ??
+          ResTextStyles.body.copyWith(
+            fontSize: 13.5.sp,
+            color: ResColors.placeholder,
+          ),
       prefixIcon: baseDecoration.prefixIcon ?? widget.prefixIcon,
       suffixIcon: baseDecoration.suffixIcon ?? effectiveSuffix,
+      prefixIconConstraints:
+          baseDecoration.prefixIconConstraints ??
+          BoxConstraints(minWidth: 38.r, minHeight: 22.h, maxHeight: 24.h),
+      suffixIconConstraints:
+          baseDecoration.suffixIconConstraints ??
+          BoxConstraints(minWidth: 38.r, minHeight: 22.h, maxHeight: 24.h),
       contentPadding:
           baseDecoration.contentPadding ??
           widget.contentPadding ??
-          EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-      isDense: widget.contentPadding != null,
+          EdgeInsets.symmetric(horizontal: horizontalInset, vertical: 11.h),
+      isDense: true,
       border:
           baseDecoration.border ??
           OutlineInputBorder(
@@ -206,27 +237,61 @@ class _CommonTextFieldState extends State<CommonTextField> {
           ),
     );
 
-    return TextFormField(
-      controller: widget.controller,
-      initialValue: widget.initialValue,
-      focusNode: widget.focusNode,
-      obscureText: _obscureText,
-      keyboardType: widget.keyboardType,
-      textInputAction: widget.textInputAction,
-      inputFormatters: widget.inputFormatters,
-      readOnly: widget.readOnly,
-      enabled: widget.enabled,
-      validator: widget.validator,
-      autovalidateMode: widget.autovalidateMode,
-      maxLines: _obscureText ? 1 : widget.maxLines,
-      minLines: widget.minLines,
-      maxLength: widget.maxLength,
-      textCapitalization: widget.textCapitalization,
-      autofillHints: widget.autofillHints,
-      onChanged: widget.onChanged,
-      onFieldSubmitted: widget.onFieldSubmitted,
-      onTap: widget.onTap,
-      decoration: effectiveDecoration,
+    final hasTitle = widget.title != null && widget.title!.trim().isNotEmpty;
+    final hasNote = widget.note != null && widget.note!.trim().isNotEmpty;
+    final noteTextStyle = ResTextStyles.caption.copyWith(
+      fontSize: 11.sp,
+      height: 1.3,
+    );
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (hasTitle) ...[
+          Text(
+            widget.title!,
+            style: ResTextStyles.fieldLabel.copyWith(fontSize: 12.5.sp),
+          ),
+          SizedBox(height: 5.h),
+        ],
+        TextFormField(
+          controller: widget.controller,
+          initialValue: widget.initialValue,
+          focusNode: widget.focusNode,
+          obscureText: _obscureText,
+          keyboardType: widget.keyboardType,
+          textInputAction: widget.textInputAction,
+          inputFormatters: widget.inputFormatters,
+          readOnly: widget.readOnly,
+          enabled: widget.enabled,
+          validator: widget.validator,
+          autovalidateMode: widget.autovalidateMode,
+          maxLines: _obscureText ? 1 : widget.maxLines,
+          minLines: widget.minLines,
+          maxLength: widget.maxLength,
+          textCapitalization: widget.textCapitalization,
+          autofillHints: widget.autofillHints,
+          onChanged: widget.onChanged,
+          onFieldSubmitted: widget.onFieldSubmitted,
+          onTap: widget.onTap,
+          style: ResTextStyles.body.copyWith(fontSize: 13.5.sp),
+          decoration: effectiveDecoration,
+        ),
+        if (hasNote) ...[
+          SizedBox(height: 4.h),
+          Text.rich(
+            TextSpan(
+              text: 'NOTE: ',
+              style: noteTextStyle.copyWith(
+                fontWeight: FontWeight.w700,
+                color: ResColors.ink,
+              ),
+              children: [TextSpan(text: widget.note!, style: noteTextStyle)],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

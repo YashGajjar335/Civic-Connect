@@ -14,14 +14,14 @@
 ### `LoginScreen` (`lib/screens/non_auth/login/login.dart`)
 
 - **Status:** Implemented.
-- **UI & Theme:** Responsive `AuthSplitLayout` (`< 760px` single-column, `>= 760px` 430px white rail + `#ECF0F3` backdrop), `CivicBrandLogo`, `Welcome back` header, Email & Password `CommonTextField` inputs with required `Validator` checks (password requires min 8 chars, 1 uppercase, 1 lowercase, 1 digit, and 1 special character), `Sign in` primary pill button, `Create an account` soft pill button (navigates to `RegisterScreen`), and `AppTelemetry` screen/event/error tracking.
+- **UI & Theme:** Responsive `AuthSplitLayout` (`< 760px` single-column, `>= 760px` 430px white rail + `#ECF0F3` backdrop), `CivicBrandLogo`, `Welcome back` header, Email & Password `CommonTextField` inputs with required `Validator` checks (`Validator.isEmail` and non-empty `Validator.isEmpty` for password), `Sign in` primary pill button, `Create an account` soft pill button (pushes `RegisterScreen` onto the navigation stack), tap-outside keyboard dismissal with `ScrollViewKeyboardDismissBehavior.manual`, and `AppTelemetry` screen/event/error tracking.
 - **State Manager:** `LoginCubit` (`LoginInitial`, `LoginLoading`, `LoginSuccess`, `LoginFailure`).
 - **Repository:** `LoginRepo` calling `ApiBaseHelper.post(ApiConst.login)`.
 
 ### `RegisterScreen` (`lib/screens/non_auth/register/register.dart`)
 
 - **Status:** Implemented.
-- **UI & Theme:** Non-scrollable `AuthSplitLayout` scaled via `flutter_screenutil` (`393 x 852`), `CivicBrandLogo`, `Create an account` header, Full name, Email, Password (with bulleted requirement list below), Confirm password (with matching note below), and 12-digit `Aadhaar number` `CommonTextField` inputs with required `Validator` checks (`Validator.isName`, `Validator.isEmail`, `Validator.isPassword`, `Validator.isConfirmPassword`, `Validator.isAadhaar`), `Create account` primary pill button, `Already registered? Sign in` soft pill button, and `AppTelemetry` screen/event/error tracking.
+- **UI & Theme:** Keyboard-responsive scrollable `AuthSplitLayout` (`LayoutBuilder` + `SingleChildScrollView` with `ScrollViewKeyboardDismissBehavior.manual` and tap-outside unfocus) scaled via `flutter_screenutil` (`393 x 852`), `CivicBrandLogo`, `Create an account` header, uniform `CommonTextField` inputs with built-in `title` and `NOTE:` footer (Full name, Email, Password with requirement `NOTE:`, Confirm password with matching `NOTE:`, and 12-digit `Aadhaar number` with verification `NOTE:`), required `Validator` checks (`Validator.isName`, `Validator.isEmail`, `Validator.isPassword`, `Validator.isConfirmPassword`, `Validator.isAadhaar`), `Create account` primary pill button, `Already registered? Sign in` soft pill button (pops back or opens `LoginScreen`), and `AppTelemetry` screen/event/error tracking.
 - **State Manager:** `RegisterCubit` (`RegisterInitial`, `RegisterLoading`, `RegisterSuccess`, `RegisterFailure`).
 - **Repository:** `RegisterRepo` calling `ApiBaseHelper.post(ApiConst.register)` with `name`, `email`, `password`, and `aadhaarNumber`.
 

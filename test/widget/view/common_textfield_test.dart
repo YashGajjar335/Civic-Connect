@@ -97,4 +97,43 @@ void main() {
       controller.dispose();
     },
   );
+
+  testWidgets(
+    'CommonTextField renders title, NOTE prefix only when provided, and keeps uniform input height',
+    (tester) async {
+      await tester.pumpWidget(
+        ScreenUtilInit(
+          key: UniqueKey(),
+          designSize: AppConstants.designSize,
+          minTextAdapt: true,
+          fontSizeResolver: FontSizeResolvers.radius,
+          builder: (_, _) => const MaterialApp(
+            home: Scaffold(
+              body: Column(
+                children: [
+                  CommonTextField(title: 'Full name', hint: 'Enter name'),
+                  CommonTextField(
+                    title: 'Password',
+                    hint: 'Enter password',
+                    note: 'Minimum 8 characters required.',
+                    isPassword: true,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Full name'), findsOneWidget);
+      expect(find.text('Password'), findsOneWidget);
+      expect(find.text('NOTE: Minimum 8 characters required.'), findsOneWidget);
+      expect(find.textContaining('NOTE:'), findsOneWidget);
+
+      final fields = find.byType(TextFormField);
+      final nameHeight = tester.getSize(fields.at(0)).height;
+      final passwordHeight = tester.getSize(fields.at(1)).height;
+      expect(passwordHeight, nameHeight);
+    },
+  );
 }

@@ -112,9 +112,11 @@ class _RegisterFormBodyState extends State<_RegisterFormBody> {
               parameters: {'method': 'email'},
             ),
           );
-          Navigator.of(
-            context,
-          ).pushReplacementNamed(AppRoutes.home, arguments: state.session);
+          Navigator.of(context).pushNamedAndRemoveUntil(
+            AppRoutes.home,
+            (_) => false,
+            arguments: state.session,
+          );
         }
       },
       builder: (context, state) {
@@ -125,213 +127,203 @@ class _RegisterFormBodyState extends State<_RegisterFormBody> {
         final horizontalPadding = isWide
             ? ResFonts.spaceLg.r
             : ResFonts.spaceLg.w;
+        final topPadding = math.max(12.h, safePadding.top);
+        final bottomPadding = math.max(12.h, safePadding.bottom);
         final fieldPadding = EdgeInsets.symmetric(
           horizontal: isWide ? 12.r : 12.w,
-          vertical: 9.h,
+          vertical: 10.h,
         );
 
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              maxWidth: AppConstants.railMaxWidth,
-            ),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                horizontalPadding,
-                math.max(10.h, safePadding.top),
-                horizontalPadding,
-                math.max(10.h, safePadding.bottom),
-              ),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: CivicBrandLogo(emblemSize: 26, fontSize: 17),
-                    ),
-                    SizedBox(height: 8.h),
-                    Text(
-                      'Create an account',
-                      style: ResTextStyles.authTitle.copyWith(fontSize: 22.sp),
-                    ),
-                    SizedBox(height: 2.h),
-                    Text(
-                      'Create your resident account to report and track civic issues.',
-                      style: ResTextStyles.subtitle.copyWith(fontSize: 12.sp),
-                    ),
-                    SizedBox(height: 12.h),
-                    _buildFieldLabel('Full name'),
-                    SizedBox(height: 3.h),
-                    CommonTextField(
-                      controller: _nameController,
-                      focusNode: _nameFocus,
-                      hint: 'Enter your full name',
-                      enabled: !isLoading,
-                      contentPadding: fieldPadding,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      inputFormatters: [LengthLimitingTextInputFormatter(50)],
-                      validator: (value) =>
-                          Validator.isName(value, fieldName: 'Full name'),
-                      onFieldSubmitted: (_) => _emailFocus.requestFocus(),
-                    ),
-                    SizedBox(height: 8.h),
-                    _buildFieldLabel('Email'),
-                    SizedBox(height: 3.h),
-                    CommonTextField(
-                      controller: _emailController,
-                      focusNode: _emailFocus,
-                      hint: 'Enter your email address',
-                      enabled: !isLoading,
-                      contentPadding: fieldPadding,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.email],
-                      validator: Validator.isEmail,
-                      onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
-                    ),
-                    SizedBox(height: 8.h),
-                    _buildFieldLabel('Password'),
-                    SizedBox(height: 3.h),
-                    CommonTextField(
-                      controller: _passwordController,
-                      focusNode: _passwordFocus,
-                      hint: 'Enter your password',
-                      isPassword: true,
-                      enabled: !isLoading,
-                      contentPadding: fieldPadding,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.newPassword],
-                      validator: (value) => Validator.isPassword(
-                        value,
-                        minLength: AppConstants.passwordMinLength,
-                      ),
-                      onFieldSubmitted: (_) =>
-                          _confirmPasswordFocus.requestFocus(),
-                    ),
-                    SizedBox(height: 4.h),
-                    _buildPasswordRequirementsNote(),
-                    SizedBox(height: 8.h),
-                    _buildFieldLabel('Confirm password'),
-                    SizedBox(height: 3.h),
-                    CommonTextField(
-                      controller: _confirmPasswordController,
-                      focusNode: _confirmPasswordFocus,
-                      hint: 'Re-enter your password',
-                      isPassword: true,
-                      enabled: !isLoading,
-                      contentPadding: fieldPadding,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.newPassword],
-                      validator: (value) => Validator.isConfirmPassword(
-                        value,
-                        _passwordController.text,
-                      ),
-                      onFieldSubmitted: (_) => _aadhaarFocus.requestFocus(),
-                    ),
-                    SizedBox(height: 3.h),
-                    Text(
-                      'Confirm password must match the original password.',
-                      style: ResTextStyles.caption.copyWith(fontSize: 11.sp),
-                    ),
-                    SizedBox(height: 8.h),
-                    _buildFieldLabel('Aadhaar number'),
-                    SizedBox(height: 3.h),
-                    CommonTextField(
-                      controller: _aadhaarController,
-                      focusNode: _aadhaarFocus,
-                      hint: 'Enter 12-digit Aadhaar number',
-                      enabled: !isLoading,
-                      contentPadding: fieldPadding,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.done,
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                        LengthLimitingTextInputFormatter(
-                          AppConstants.aadhaarLength,
-                        ),
-                      ],
-                      validator: Validator.isAadhaar,
-                      onFieldSubmitted: (_) => _onCreateAccountPressed(),
-                    ),
-                    SizedBox(height: 3.h),
-                    Text(
-                      'Required for resident identity verification when submitting civic reports.',
-                      style: ResTextStyles.caption.copyWith(fontSize: 11.sp),
-                    ),
-                    SizedBox(height: 12.h),
-                    CommonButton(
-                      label: 'Create account',
-                      minHeight: 42,
-                      isLoading: isLoading,
-                      onPressed: _onCreateAccountPressed,
-                    ),
-                    SizedBox(height: 8.h),
-                    CommonButton(
-                      label: 'Already registered? Sign in',
-                      variant: CommonButtonVariant.soft,
-                      minHeight: 42,
-                      onPressed: isLoading
-                          ? null
-                          : () {
-                              unawaited(
-                                AppTelemetry.logEvent('navigate_to_login'),
-                              );
-                              Navigator.of(
-                                context,
-                              ).pushReplacementNamed(AppRoutes.login);
-                            },
-                    ),
-                  ],
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+          child: LayoutBuilder(
+            builder: (context, viewportConstraints) {
+              final minContentHeight = math.max(
+                0.0,
+                viewportConstraints.maxHeight - topPadding - bottomPadding,
+              );
+
+              return SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPadding,
+                  topPadding,
+                  horizontalPadding,
+                  bottomPadding,
                 ),
-              ),
-            ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: AppConstants.railMaxWidth,
+                      minHeight: minContentHeight,
+                    ),
+                    child: Center(
+                      child: Form(
+                        key: _formKey,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Align(
+                              alignment: Alignment.centerLeft,
+                              child: CivicBrandLogo(
+                                emblemSize: 28,
+                                fontSize: 18,
+                              ),
+                            ),
+                            SizedBox(height: 10.h),
+                            Text(
+                              'Create an account',
+                              style: ResTextStyles.authTitle.copyWith(
+                                fontSize: 23.sp,
+                              ),
+                            ),
+                            SizedBox(height: 3.h),
+                            Text(
+                              'Create your resident account to report and track civic issues.',
+                              style: ResTextStyles.subtitle.copyWith(
+                                fontSize: 12.sp,
+                              ),
+                            ),
+                            SizedBox(height: 14.h),
+                            CommonTextField(
+                              title: 'Full name',
+                              controller: _nameController,
+                              focusNode: _nameFocus,
+                              hint: 'Enter your full name',
+                              enabled: !isLoading,
+                              contentPadding: fieldPadding,
+                              textCapitalization: TextCapitalization.words,
+                              textInputAction: TextInputAction.next,
+                              inputFormatters: [
+                                LengthLimitingTextInputFormatter(50),
+                              ],
+                              validator: (value) => Validator.isName(
+                                value,
+                                fieldName: 'Full name',
+                              ),
+                              onFieldSubmitted: (_) =>
+                                  _emailFocus.requestFocus(),
+                            ),
+                            SizedBox(height: 10.h),
+                            CommonTextField(
+                              title: 'Email',
+                              controller: _emailController,
+                              focusNode: _emailFocus,
+                              hint: 'Enter your email address',
+                              enabled: !isLoading,
+                              contentPadding: fieldPadding,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              autofillHints: const [AutofillHints.email],
+                              validator: Validator.isEmail,
+                              onFieldSubmitted: (_) =>
+                                  _passwordFocus.requestFocus(),
+                            ),
+                            SizedBox(height: 10.h),
+                            CommonTextField(
+                              title: 'Password',
+                              controller: _passwordController,
+                              focusNode: _passwordFocus,
+                              hint: 'Enter your password',
+                              note:
+                                  'Password must be at least 8 characters long and include at least one uppercase letter, one lowercase letter, one number, and one special character.',
+                              isPassword: true,
+                              enabled: !isLoading,
+                              contentPadding: fieldPadding,
+                              textInputAction: TextInputAction.next,
+                              autofillHints: const [AutofillHints.newPassword],
+                              validator: (value) => Validator.isPassword(
+                                value,
+                                minLength: AppConstants.passwordMinLength,
+                              ),
+                              onFieldSubmitted: (_) =>
+                                  _confirmPasswordFocus.requestFocus(),
+                            ),
+                            SizedBox(height: 10.h),
+                            CommonTextField(
+                              title: 'Confirm password',
+                              controller: _confirmPasswordController,
+                              focusNode: _confirmPasswordFocus,
+                              hint: 'Re-enter your password',
+                              note:
+                                  'Confirm password must match the original password.',
+                              isPassword: true,
+                              enabled: !isLoading,
+                              contentPadding: fieldPadding,
+                              textInputAction: TextInputAction.next,
+                              autofillHints: const [AutofillHints.newPassword],
+                              validator: (value) => Validator.isConfirmPassword(
+                                value,
+                                _passwordController.text,
+                              ),
+                              onFieldSubmitted: (_) =>
+                                  _aadhaarFocus.requestFocus(),
+                            ),
+                            SizedBox(height: 10.h),
+                            CommonTextField(
+                              title: 'Aadhaar number',
+                              controller: _aadhaarController,
+                              focusNode: _aadhaarFocus,
+                              hint: 'Enter 12-digit Aadhaar number',
+                              note:
+                                  'Required for resident identity verification when submitting civic reports.',
+                              enabled: !isLoading,
+                              contentPadding: fieldPadding,
+                              keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.done,
+                              inputFormatters: [
+                                FilteringTextInputFormatter.digitsOnly,
+                                LengthLimitingTextInputFormatter(
+                                  AppConstants.aadhaarLength,
+                                ),
+                              ],
+                              validator: Validator.isAadhaar,
+                              onFieldSubmitted: (_) =>
+                                  _onCreateAccountPressed(),
+                            ),
+                            SizedBox(height: 14.h),
+                            CommonButton(
+                              label: 'Create account',
+                              minHeight: 42,
+                              isLoading: isLoading,
+                              onPressed: _onCreateAccountPressed,
+                            ),
+                            SizedBox(height: 8.h),
+                            CommonButton(
+                              label: 'Already registered? Sign in',
+                              variant: CommonButtonVariant.soft,
+                              minHeight: 42,
+                              onPressed: isLoading
+                                  ? null
+                                  : () {
+                                      FocusScope.of(context).unfocus();
+                                      unawaited(
+                                        AppTelemetry.logEvent(
+                                          'navigate_to_login',
+                                        ),
+                                      );
+                                      final navigator = Navigator.of(context);
+                                      if (navigator.canPop()) {
+                                        navigator.pop();
+                                      } else {
+                                        navigator.pushReplacementNamed(
+                                          AppRoutes.login,
+                                        );
+                                      }
+                                    },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
           ),
         );
       },
-    );
-  }
-
-  Widget _buildFieldLabel(String text) {
-    return Text(
-      text,
-      style: ResTextStyles.fieldLabel.copyWith(fontSize: 12.5.sp),
-    );
-  }
-
-  Widget _buildPasswordRequirementsNote() {
-    const requirements = [
-      'Must contain a capital letter',
-      'Must contain a small letter',
-      'Must contain a number',
-      'Must contain a special character',
-      'Minimum 8 characters',
-    ];
-    final noteStyle = ResTextStyles.caption.copyWith(
-      fontSize: 10.5.sp,
-      height: 1.25,
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Password must contain:', style: noteStyle),
-        SizedBox(height: 2.h),
-        for (final requirement in requirements)
-          Padding(
-            padding: EdgeInsets.only(left: 4.w, top: 1.h),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('• ', style: noteStyle),
-                Expanded(child: Text(requirement, style: noteStyle)),
-              ],
-            ),
-          ),
-      ],
     );
   }
 }
