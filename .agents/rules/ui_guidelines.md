@@ -17,5 +17,11 @@ description: Strict UI widget creation, reuse, CommonTextField, and centralized 
 ## Centralized Inputs & Validation
 
 - Always use `CommonTextField` (`lib/widget/view/common_textfield.dart`) instead of duplicating `TextFormField` styling, focus/controller wiring, or password visibility toggles.
-- Always use `Validator` (`lib/utils/validators/validator.dart`) — `isEmpty`, `isEmail`, `isPassword`, `isPhone`, `isNumeric`, `isName`, `isConfirmPassword`, `combine` — instead of inline validation regexes.
+- Always use `Validator` (`lib/utils/validators/validator.dart`) — `isEmpty`, `isEmail`, `isPassword`, `isPhone`, `isNumeric`, `isName`, `isConfirmPassword`, `isAadhaar`, `combine` — instead of inline validation regexes.
 - Keep `GlobalKey<FormState>`, `TextEditingController`, and `FocusNode` on `State` (never inside `build()`) and dispose them in `dispose()`.
+
+## Responsive Sizing (`flutter_screenutil`)
+
+- Initialize `ScreenUtilInit` in `lib/main.dart` with iPhone 16 (`iOS 16`) logical dimensions `AppConstants.designSize` (`Size(393, 852)`), `minTextAdapt: true`, and `fontSizeResolver: FontSizeResolvers.radius`.
+- Always use `flutter_screenutil` extensions for UI dimensions and typography: `.h` for heights/vertical spacing, `.w` for widths/horizontal spacing, `.sp` for font sizes, and `.r` for border radii (except desktop breakpoint comparisons in `LayoutBuilder`).
+- Keep `RegisterScreen` non-scrollable so all fields, validation notes, and actions fit cleanly on the iPhone 16 viewport (`393 x 852`).

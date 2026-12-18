@@ -3,6 +3,7 @@ import 'package:civic_connect/res/res_text_styles.dart';
 import 'package:civic_connect/utils/constant.dart';
 import 'package:civic_connect/widget/ui/civic_brand_logo.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Responsive shell shared by authentication screens (Login and Sign Up).
 ///
@@ -48,23 +49,23 @@ class AuthSplitLayout extends StatelessWidget {
       color: ResColors.canvasBg,
       child: Center(
         child: Padding(
-          padding: const EdgeInsets.all(32),
+          padding: EdgeInsets.all(32.r),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const CivicBrandLogo(emblemSize: 56, showWordmark: false),
-              const SizedBox(height: 16),
+              SizedBox(height: 16.h),
               Text(
                 '${AppConstants.appName} · ${AppConstants.defaultCity}',
-                style: ResTextStyles.h2,
+                style: ResTextStyles.h2.copyWith(fontSize: 19.sp),
                 textAlign: TextAlign.center,
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8.h),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 340),
-                child: const Text(
+                constraints: BoxConstraints(maxWidth: 340.r),
+                child: Text(
                   'Track local civic issues, neighborhood reports, and saved places.',
-                  style: ResTextStyles.subtitle,
+                  style: ResTextStyles.subtitle.copyWith(fontSize: 14.sp),
                   textAlign: TextAlign.center,
                 ),
               ),

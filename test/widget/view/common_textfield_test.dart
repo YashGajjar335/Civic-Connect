@@ -1,7 +1,9 @@
+import 'package:civic_connect/utils/constant.dart';
 import 'package:civic_connect/utils/validators/validator.dart';
 import 'package:civic_connect/widget/view/common_textfield.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -13,18 +15,24 @@ void main() {
       final focusNode = FocusNode();
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Form(
-              key: formKey,
-              child: CommonTextField(
-                controller: controller,
-                focusNode: focusNode,
-                label: 'Email',
-                hint: 'you@example.com',
-                prefixIcon: const Icon(Icons.email_outlined),
-                keyboardType: TextInputType.emailAddress,
-                validator: Validator.isEmail,
+        ScreenUtilInit(
+          key: UniqueKey(),
+          designSize: AppConstants.designSize,
+          minTextAdapt: true,
+          fontSizeResolver: FontSizeResolvers.radius,
+          builder: (_, _) => MaterialApp(
+            home: Scaffold(
+              body: Form(
+                key: formKey,
+                child: CommonTextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  label: 'Email',
+                  hint: 'you@example.com',
+                  prefixIcon: const Icon(Icons.email_outlined),
+                  keyboardType: TextInputType.emailAddress,
+                  validator: Validator.isEmail,
+                ),
               ),
             ),
           ),
@@ -53,22 +61,28 @@ void main() {
       final controller = TextEditingController();
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Column(
-              children: [
-                CommonTextField(
-                  controller: controller,
-                  label: 'Password',
-                  isPassword: true,
-                ),
-                CommonTextField(
-                  label: 'Code',
-                  readOnly: true,
-                  initialValue: '1234',
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                ),
-              ],
+        ScreenUtilInit(
+          key: UniqueKey(),
+          designSize: AppConstants.designSize,
+          minTextAdapt: true,
+          fontSizeResolver: FontSizeResolvers.radius,
+          builder: (_, _) => MaterialApp(
+            home: Scaffold(
+              body: Column(
+                children: [
+                  CommonTextField(
+                    controller: controller,
+                    label: 'Password',
+                    isPassword: true,
+                  ),
+                  CommonTextField(
+                    label: 'Code',
+                    readOnly: true,
+                    initialValue: '1234',
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

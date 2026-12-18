@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+
 import 'package:civic_connect/screens/non_auth/register/bloc/register_state.dart';
 import 'package:civic_connect/screens/non_auth/register/repo/register_repo.dart';
+import 'package:civic_connect/services/app_telemetry.dart';
 import 'package:civic_connect/utils/api/api_exceptions.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Screen-level [Cubit] managing [RegisterScreen] state.
 class RegisterCubit extends Cubit<RegisterState> {
@@ -28,11 +32,25 @@ class RegisterCubit extends Cubit<RegisterState> {
       if (!isClosed) {
         emit(RegisterSuccess(session));
       }
-    } on ApiException catch (e) {
+    } on ApiException catch (e, stackTrace) {
+      unawaited(
+        AppTelemetry.recordError(
+          e,
+          stackTrace,
+          reason: 'Register API exception (${e.statusCode ?? 'unknown'})',
+        ),
+      );
       if (!isClosed) {
         emit(RegisterFailure(e.message));
       }
-    } catch (_) {
+    } catch (error, stackTrace) {
+      unawaited(
+        AppTelemetry.recordError(
+          error,
+          stackTrace,
+          reason: 'Unexpected sign-up error',
+        ),
+      );
       if (!isClosed) {
         emit(
           const RegisterFailure(

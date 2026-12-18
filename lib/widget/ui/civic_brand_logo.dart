@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:civic_connect/res/res_colors.dart';
 import 'package:civic_connect/res/res_text_styles.dart';
@@ -24,24 +25,27 @@ class CivicBrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scaledEmblemHeight = emblemSize.h;
+    final scaledFontSize = fontSize.sp;
+
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         CustomPaint(
-          size: Size(emblemSize * (38 / 44), emblemSize),
+          size: Size(scaledEmblemHeight * (38 / 44), scaledEmblemHeight),
           painter: const _CivicPinPainter(),
         ),
         if (showWordmark) ...[
-          const SizedBox(width: 8),
+          SizedBox(width: 8.w),
           Text.rich(
             TextSpan(
               text: 'Civic',
-              style: ResTextStyles.brand.copyWith(fontSize: fontSize),
+              style: ResTextStyles.brand.copyWith(fontSize: scaledFontSize),
               children: [
                 TextSpan(
                   text: 'Connect',
                   style: ResTextStyles.brand.copyWith(
-                    fontSize: fontSize,
+                    fontSize: scaledFontSize,
                     color: ResColors.primary,
                   ),
                 ),

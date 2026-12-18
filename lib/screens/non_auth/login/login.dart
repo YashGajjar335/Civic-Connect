@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:civic_connect/res/res_fonts.dart';
 import 'package:civic_connect/res/res_text_styles.dart';
 import 'package:civic_connect/screens/non_auth/login/bloc/login_cubit.dart';
 import 'package:civic_connect/screens/non_auth/login/bloc/login_state.dart';
+import 'package:civic_connect/services/app_telemetry.dart';
 import 'package:civic_connect/utils/app_routes.dart';
 import 'package:civic_connect/utils/constant.dart';
 import 'package:civic_connect/utils/validators/validator.dart';
@@ -39,6 +43,17 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
   final _passwordFocus = FocusNode();
 
   @override
+  void initState() {
+    super.initState();
+    unawaited(
+      AppTelemetry.logScreenView(
+        screenName: 'login_screen',
+        screenClass: 'LoginScreen',
+      ),
+    );
+  }
+
+  @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
@@ -50,6 +65,7 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
   void _onSignInPressed() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
+    unawaited(AppTelemetry.logEvent('login_attempt'));
     context.read<LoginCubit>().signIn(
       email: _emailController.text,
       password: _passwordController.text,
@@ -57,6 +73,7 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
   }
 
   void _onCreateAccountPressed() {
+    unawaited(AppTelemetry.logEvent('navigate_to_register'));
     Navigator.of(context).pushReplacementNamed(AppRoutes.register);
   }
 
@@ -65,10 +82,23 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
     return BlocConsumer<LoginCubit, LoginState>(
       listener: (context, state) {
         if (state is LoginFailure) {
+          unawaited(
+            AppTelemetry.logEvent(
+              'login_failure',
+              parameters: {'reason': state.message},
+            ),
+          );
           ScaffoldMessenger.of(context)
             ..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(content: Text(state.message)));
         } else if (state is LoginSuccess) {
+          unawaited(AppTelemetry.setUserId(state.session.email));
+          unawaited(
+            AppTelemetry.logEvent(
+              'login_success',
+              parameters: {'method': 'email'},
+            ),
+          );
           Navigator.of(
             context,
           ).pushReplacementNamed(AppRoutes.home, arguments: state.session);
@@ -78,6 +108,11 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
         final isLoading = state is LoginLoading;
 
         final safePadding = MediaQuery.paddingOf(context);
+        final isWide =
+            MediaQuery.sizeOf(context).width >= AppConstants.desktopBreakpoint;
+        final horizontalPadding = isWide
+            ? ResFonts.spaceXl.r
+            : ResFonts.spaceXl.w;
 
         return Center(
           child: ConstrainedBox(
@@ -86,10 +121,10 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
             ),
             child: SingleChildScrollView(
               padding: EdgeInsets.fromLTRB(
-                ResFonts.spaceXl,
-                32 + safePadding.top,
-                ResFonts.spaceXl,
-                32 + safePadding.bottom,
+                horizontalPadding,
+                32.h + safePadding.top,
+                horizontalPadding,
+                32.h + safePadding.bottom,
               ),
               child: Form(
                 key: _formKey,
@@ -100,16 +135,19 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
                       alignment: Alignment.centerLeft,
                       child: CivicBrandLogo(),
                     ),
-                    const SizedBox(height: 32),
-                    const Text('Welcome back', style: ResTextStyles.authTitle),
-                    const SizedBox(height: 7),
-                    const Text(
-                      'Sign in to view your local reports and saved places.',
-                      style: ResTextStyles.subtitle,
+                    SizedBox(height: 32.h),
+                    Text(
+                      'Welcome back',
+                      style: ResTextStyles.authTitle.copyWith(fontSize: 29.sp),
                     ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 7.h),
+                    Text(
+                      'Sign in to view your local reports and saved places.',
+                      style: ResTextStyles.subtitle.copyWith(fontSize: 14.sp),
+                    ),
+                    SizedBox(height: 24.h),
                     _buildFieldLabel('Email'),
-                    const SizedBox(height: 7),
+                    SizedBox(height: 7.h),
                     CommonTextField(
                       controller: _emailController,
                       focusNode: _emailFocus,
@@ -121,9 +159,9 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
                       validator: Validator.isEmail,
                       onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
                     ),
-                    const SizedBox(height: 18),
+                    SizedBox(height: 18.h),
                     _buildFieldLabel('Password'),
-                    const SizedBox(height: 7),
+                    SizedBox(height: 7.h),
                     CommonTextField(
                       controller: _passwordController,
                       focusNode: _passwordFocus,
@@ -138,13 +176,13 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
                       ),
                       onFieldSubmitted: (_) => _onSignInPressed(),
                     ),
-                    const SizedBox(height: 24),
+                    SizedBox(height: 24.h),
                     CommonButton(
                       label: 'Sign in',
                       isLoading: isLoading,
                       onPressed: _onSignInPressed,
                     ),
-                    const SizedBox(height: 14),
+                    SizedBox(height: 14.h),
                     CommonButton(
                       label: 'Create an account',
                       variant: CommonButtonVariant.soft,
@@ -161,6 +199,9 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
   }
 
   Widget _buildFieldLabel(String text) {
-    return Text(text, style: ResTextStyles.fieldLabel);
+    return Text(
+      text,
+      style: ResTextStyles.fieldLabel.copyWith(fontSize: 14.sp),
+    );
   }
 }

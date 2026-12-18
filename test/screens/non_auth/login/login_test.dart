@@ -3,17 +3,25 @@ import 'dart:convert';
 import 'package:civic_connect/res/res_text_styles.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/app_routes.dart';
+import 'package:civic_connect/utils/constant.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 Widget _buildTestApp(ApiBaseHelper apiHelper) {
-  return MaterialApp(
-    theme: AppTheme.light,
-    initialRoute: AppRoutes.login,
-    onGenerateRoute: (settings) =>
-        AppRoutes.onGenerateRoute(settings, apiHelper: apiHelper),
+  return ScreenUtilInit(
+    key: UniqueKey(),
+    designSize: AppConstants.designSize,
+    minTextAdapt: true,
+    fontSizeResolver: FontSizeResolvers.radius,
+    builder: (_, _) => MaterialApp(
+      theme: AppTheme.light,
+      initialRoute: AppRoutes.login,
+      onGenerateRoute: (settings) =>
+          AppRoutes.onGenerateRoute(settings, apiHelper: apiHelper),
+    ),
   );
 }
 

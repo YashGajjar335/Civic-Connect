@@ -6,7 +6,7 @@ This is the canonical Antigravity workspace instruction file for **AGY** (packag
 
 - **Project Name:** AGY (`civic_connect` in `pubspec.yaml`)
 - **Verified SDK Versions:** Flutter `3.44.4` (stable), Dart `3.12.2` (`sdk: ^3.12.2`)
-- **Current Dependencies:** `flutter` SDK, `cupertino_icons: ^1.0.8`, `flutter_bloc: ^9.1.2`, `equatable: ^3.0.0`, `http: ^1.7.0`; Dev: `flutter_test`, `flutter_lints: ^6.0.0`, `bloc_test: ^10.0.1`
+- **Current Dependencies:** `flutter` SDK, `cupertino_icons: ^1.0.8`, `flutter_bloc: ^9.1.2`, `equatable: ^3.0.0`, `http: ^1.7.0`, `firebase_core: ^5.3.0`, `firebase_analytics: ^13.2.0`, `firebase_crashlytics: ^6.2.0`, `clarity_flutter: ^1.10.1`, `flutter_screenutil: ^5.9.3`; Dev: `flutter_test`, `flutter_lints: ^6.0.0`, `bloc_test: ^10.0.1`
 - **Constraint:** Do **not** add or upgrade `pubspec.yaml` dependencies, refactor untouched screens, or change existing functionality without explicit user approval.
 - **Imports:** Always use full `package:civic_connect/...` imports across all screens and Dart files (never relative `../` or local imports).
 

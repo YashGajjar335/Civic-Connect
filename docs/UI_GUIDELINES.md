@@ -19,8 +19,9 @@
 
 ## Layout & Responsiveness Rules
 
+- Initialize `ScreenUtilInit` with iPhone 16 dimensions (`Size(393, 852)`) and use `flutter_screenutil` extensions (`.h`, `.w`, `.sp`, `.r`) for widget heights, widths, spacing, radii, and font sizes.
 - Use `LayoutBuilder` and `MediaQuery.sizeOf(context)` rather than device-type assumptions.
 - Constrain wide content on tablets/desktops using `Center` + `ConstrainedBox`.
 - Use `ListView.builder` / `GridView.builder` for dynamic/long lists.
 - Never wrap scrollable lists in `SafeArea` (apply bottom safe-area inset to scrollable padding instead).
-- Prefer `const` constructors and maintain accessible touch targets (`>= 48x48`).
+- Prefer `const` constructors where possible and maintain accessible touch targets (`>= 48x48`).

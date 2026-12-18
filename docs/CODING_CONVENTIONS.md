@@ -28,3 +28,4 @@
 - Dispose all `TextEditingController`, `FocusNode`, `ScrollController`, and `StreamSubscription` instances in `dispose()`.
 - Guard `BuildContext` usage across `async` gaps with `if (!mounted) return;`.
 - Centralize all form validation in `lib/utils/validators/validator.dart` and all HTTP calls in `lib/utils/api/api_base_helper.dart`.
+- Log screen views (`AppTelemetry.logScreenView`) and user events (`AppTelemetry.logEvent`) on every screen, and report unexpected errors to Crashlytics via `AppTelemetry.recordError`.

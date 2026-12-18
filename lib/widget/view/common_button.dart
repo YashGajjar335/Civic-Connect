@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:civic_connect/res/res_colors.dart';
 import 'package:civic_connect/res/res_fonts.dart';
@@ -65,10 +66,12 @@ class CommonButton extends StatelessWidget {
       CommonButtonVariant.link => (Colors.transparent, ResColors.primary),
     };
 
+    final effectiveMinHeight = minHeight.h;
+
     final child = isLoading
         ? SizedBox(
-            width: 20,
-            height: 20,
+            width: 20.w,
+            height: 20.h,
             child: CircularProgressIndicator(
               strokeWidth: 2.2,
               valueColor: AlwaysStoppedAnimation<Color>(foregroundColor),
@@ -78,19 +81,19 @@ class CommonButton extends StatelessWidget {
             mainAxisSize: fullWidth ? MainAxisSize.max : MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              if (leadingIcon != null) ...[
-                leadingIcon!,
-                const SizedBox(width: 8),
-              ],
+              if (leadingIcon != null) ...[leadingIcon!, SizedBox(width: 8.w)],
               Flexible(
                 child: Text(
                   label,
                   overflow: TextOverflow.ellipsis,
-                  style: ResTextStyles.button.copyWith(color: foregroundColor),
+                  style: ResTextStyles.button.copyWith(
+                    fontSize: 14.sp,
+                    color: foregroundColor,
+                  ),
                 ),
               ),
               if (trailingIcon != null) ...[
-                const SizedBox(width: 6),
+                SizedBox(width: 6.w),
                 trailingIcon!,
               ],
             ],
@@ -101,11 +104,14 @@ class CommonButton extends StatelessWidget {
         onPressed: effectiveOnPressed,
         style: TextButton.styleFrom(
           foregroundColor: foregroundColor,
-          minimumSize: Size(fullWidth ? double.infinity : 0, minHeight),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(ResFonts.radiusPill),
+          minimumSize: Size(
+            fullWidth ? double.infinity : 0,
+            effectiveMinHeight,
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(ResFonts.radiusPill.r),
+          ),
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 10.h),
         ),
         child: child,
       );
@@ -119,11 +125,11 @@ class CommonButton extends StatelessWidget {
         disabledBackgroundColor: backgroundColor.withValues(alpha: 0.55),
         disabledForegroundColor: foregroundColor.withValues(alpha: 0.8),
         elevation: 0,
-        minimumSize: Size(fullWidth ? double.infinity : 0, minHeight),
+        minimumSize: Size(fullWidth ? double.infinity : 0, effectiveMinHeight),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(ResFonts.radiusPill),
+          borderRadius: BorderRadius.circular(ResFonts.radiusPill.r),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 10.h),
       ),
       child: child,
     );

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:civic_connect/res/res_fonts.dart';
 
@@ -57,6 +58,9 @@ class CommonTextField extends StatefulWidget {
   /// Custom [InputDecoration] merged with [label], [hint], and icons.
   final InputDecoration? decoration;
 
+  /// Optional custom padding inside the input field.
+  final EdgeInsetsGeometry? contentPadding;
+
   /// Optional initial value when [controller] is omitted.
   final String? initialValue;
 
@@ -103,6 +107,7 @@ class CommonTextField extends StatefulWidget {
     this.validator,
     this.autovalidateMode,
     this.decoration,
+    this.contentPadding,
     this.initialValue,
     this.maxLines = 1,
     this.minLines,
@@ -165,33 +170,38 @@ class _CommonTextFieldState extends State<CommonTextField> {
       hintText: baseDecoration.hintText ?? widget.hint,
       prefixIcon: baseDecoration.prefixIcon ?? widget.prefixIcon,
       suffixIcon: baseDecoration.suffixIcon ?? effectiveSuffix,
+      contentPadding:
+          baseDecoration.contentPadding ??
+          widget.contentPadding ??
+          EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+      isDense: widget.contentPadding != null,
       border:
           baseDecoration.border ??
           OutlineInputBorder(
-            borderRadius: BorderRadius.circular(ResFonts.radiusInput),
+            borderRadius: BorderRadius.circular(ResFonts.radiusInput.r),
           ),
       enabledBorder:
           baseDecoration.enabledBorder ??
           OutlineInputBorder(
-            borderRadius: BorderRadius.circular(ResFonts.radiusInput),
+            borderRadius: BorderRadius.circular(ResFonts.radiusInput.r),
             borderSide: BorderSide(color: colorScheme.outline),
           ),
       focusedBorder:
           baseDecoration.focusedBorder ??
           OutlineInputBorder(
-            borderRadius: BorderRadius.circular(ResFonts.radiusInput),
+            borderRadius: BorderRadius.circular(ResFonts.radiusInput.r),
             borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
           ),
       errorBorder:
           baseDecoration.errorBorder ??
           OutlineInputBorder(
-            borderRadius: BorderRadius.circular(ResFonts.radiusInput),
+            borderRadius: BorderRadius.circular(ResFonts.radiusInput.r),
             borderSide: BorderSide(color: colorScheme.error),
           ),
       focusedErrorBorder:
           baseDecoration.focusedErrorBorder ??
           OutlineInputBorder(
-            borderRadius: BorderRadius.circular(ResFonts.radiusInput),
+            borderRadius: BorderRadius.circular(ResFonts.radiusInput.r),
             borderSide: BorderSide(color: colorScheme.error, width: 1.5),
           ),
     );

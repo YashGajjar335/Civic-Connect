@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:civic_connect/res/res_colors.dart';
 
@@ -20,15 +21,15 @@ class CommonLoader extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            width: size,
-            height: size,
+            width: size.w,
+            height: size.h,
             child: const CircularProgressIndicator(
               strokeWidth: 2.6,
               color: ResColors.primary,
             ),
           ),
           if (message != null && message!.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            SizedBox(height: 12.h),
             Text(
               message!,
               style: Theme.of(context).textTheme.bodyMedium,

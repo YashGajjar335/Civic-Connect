@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 /// Application-wide constants for Civic Connect (`civic_connect`).
 abstract final class AppConstants {
   /// Human-readable brand name.
@@ -5,6 +7,9 @@ abstract final class AppConstants {
 
   /// Default city label.
   static const String defaultCity = 'Surat';
+
+  /// Base design dimensions (iPhone 16 logical resolution) for `flutter_screenutil`.
+  static const Size designSize = Size(393, 852);
 
   /// Responsive breakpoint separating mobile and desktop/rail layouts.
   static const double desktopBreakpoint = 760;
@@ -17,4 +22,7 @@ abstract final class AppConstants {
 
   /// Required digit count for resident Aadhaar verification.
   static const int aadhaarLength = 12;
+
+  /// Microsoft Clarity project identifier.
+  static const String clarityProjectId = 'zuxwndxqvz';
 }
