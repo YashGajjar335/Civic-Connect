@@ -1,3 +1,5 @@
+import 'package:civic_connect/screens/non_auth/change_password/change_password_sheet.dart';
+import 'package:civic_connect/services/auth_session.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -258,6 +260,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           Divider(height: 1.h, color: ResColors.line),
           if (widget.onSignOut != null) ...[
+            _buildMenuRow(
+              icon: Icons.lock_outline,
+              label: 'Change password',
+              onTap: () async {
+                final changed = await showChangePasswordSheet(
+                  context: context,
+                  apiHelper: AuthSession.client(),
+                );
+                if (!context.mounted || !mounted || changed != true) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Password changed. Sign in again.'),
+                  ),
+                );
+                widget.onSignOut?.call();
+              },
+            ),
+            Divider(height: 1.h, color: ResColors.line),
             Tooltip(
               message: 'Sign out',
               child: _buildMenuRow(
@@ -270,9 +290,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             Divider(height: 1.h, color: ResColors.line),
           ],
           SizedBox(height: 28.h),
-          const Center(
-            child: CivicBrandLogo(emblemSize: 24, fontSize: 18),
-          ),
+          const Center(child: CivicBrandLogo(emblemSize: 24, fontSize: 18)),
           SizedBox(height: 10.h),
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 14.w),
@@ -315,11 +333,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
             if (showChevron)
-              Icon(
-                Icons.chevron_right,
-                size: 20.r,
-                color: ResColors.slate,
-              ),
+              Icon(Icons.chevron_right, size: 20.r, color: ResColors.slate),
           ],
         ),
       ),

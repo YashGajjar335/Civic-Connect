@@ -14,17 +14,15 @@ class ChangePasswordCubit extends Cubit<ChangePasswordState> {
   /// Creates a [ChangePasswordCubit] backed by [_repo].
   ChangePasswordCubit(this._repo) : super(const ChangePasswordInitial());
 
-  /// Submits the new password to [ChangePasswordRepo.resetPassword].
+  /// Submits the new password to [ChangePasswordRepo.changePassword].
   Future<void> submit({
-    required String email,
-    required String otp,
+    required String currentPassword,
     required String newPassword,
   }) async {
     emit(const ChangePasswordLoading());
     try {
-      await _repo.resetPassword(
-        email: email,
-        otp: otp,
+      await _repo.changePassword(
+        currentPassword: currentPassword,
         newPassword: newPassword,
       );
       if (!isClosed) {

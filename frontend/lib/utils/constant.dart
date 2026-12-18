@@ -23,15 +23,6 @@ abstract final class AppConstants {
   /// Required digit count for resident Aadhaar verification.
   static const int aadhaarLength = 12;
 
-  /// Static prototype OTP used for Sign Up and Forgot Password verification.
-  static const String staticOtp = '123456';
-
-  /// Required OTP digit length.
-  static const int otpLength = 6;
-
-  /// Resend OTP countdown duration in seconds.
-  static const int otpResendSeconds = 30;
-
   /// Microsoft Clarity project identifier.
   static const String clarityProjectId = 'zuxwndxqvz';
 }

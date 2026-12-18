@@ -9,7 +9,6 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:pinput/pinput.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _buildTestApp(
@@ -44,12 +43,12 @@ void main() {
       final helper = ApiBaseHelper(
         baseUrl: 'https://api.example.com/v1',
         client: MockClient((request) async {
+          expect(request.url.path, '/v1/auth/register');
           return http.Response(
             jsonEncode({
               'success': true,
               'data': {
-                if (request.url.path.endsWith('/verify-otp'))
-                  'token': 'reg-tok',
+                'token': 'reg-tok',
                 'user': {'name': 'Asha Patel', 'email': 'asha@example.com'},
               },
             }),
@@ -148,19 +147,7 @@ void main() {
       await tester.tap(find.text('Create account'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Verify your email'), findsOneWidget);
-      expect(find.byType(Pinput), findsOneWidget);
-      expect(
-        find.text(
-          'Enter the 6-digit verification code sent to asha@example.com.',
-        ),
-        findsOneWidget,
-      );
-
-      await tester.enterText(find.byType(Pinput), '123456');
-      await tester.pump(const Duration(milliseconds: 50));
-      await tester.pumpAndSettle();
-
+      expect(find.text('Verify your email'), findsNothing);
       expect(find.text('Explore'), findsWidgets);
     },
   );

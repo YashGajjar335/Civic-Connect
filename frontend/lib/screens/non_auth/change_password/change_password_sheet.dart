@@ -18,12 +18,10 @@ import 'package:civic_connect/widget/view/common_button.dart';
 import 'package:civic_connect/widget/view/common_textfield.dart';
 
 /// Opens the modal bottom sheet allowing users to set and confirm a new
-/// password after OTP verification. Returns `true` when updated.
+/// password after confirming their current password. Returns `true` when updated.
 Future<bool?> showChangePasswordSheet({
   required BuildContext context,
-  required String email,
-  required String otp,
-  ApiBaseHelper? apiHelper,
+  required ApiBaseHelper apiHelper,
 }) {
   return showModalBottomSheet<bool>(
     context: context,
@@ -35,27 +33,15 @@ Future<bool?> showChangePasswordSheet({
       ),
     ),
     builder: (_) => BlocProvider(
-      create: (_) =>
-          ChangePasswordCubit(ChangePasswordRepo(apiHelper ?? ApiBaseHelper())),
-      child: ChangePasswordSheet(email: email, otp: otp),
+      create: (_) => ChangePasswordCubit(ChangePasswordRepo(apiHelper)),
+      child: const ChangePasswordSheet(),
     ),
   );
 }
 
 /// Overflow-safe bottom sheet allowing users to set and confirm a new password.
 class ChangePasswordSheet extends StatefulWidget {
-  /// Email address whose password is being updated.
-  final String email;
-
-  /// Verified OTP token from the prior step.
-  final String otp;
-
-  /// Creates a [ChangePasswordSheet].
-  const ChangePasswordSheet({
-    super.key,
-    required this.email,
-    required this.otp,
-  });
+  const ChangePasswordSheet({super.key});
 
   @override
   State<ChangePasswordSheet> createState() => _ChangePasswordSheetState();
@@ -63,6 +49,7 @@ class ChangePasswordSheet extends StatefulWidget {
 
 class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
   final _formKey = GlobalKey<FormState>();
+  final _currentController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   final _passwordFocus = FocusNode();
@@ -81,6 +68,7 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
 
   @override
   void dispose() {
+    _currentController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     _passwordFocus.dispose();
@@ -93,8 +81,7 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
     FocusScope.of(context).unfocus();
     unawaited(AppTelemetry.logEvent('change_password_attempt'));
     context.read<ChangePasswordCubit>().submit(
-      email: widget.email,
-      otp: widget.otp,
+      currentPassword: _currentController.text,
       newPassword: _passwordController.text,
     );
   }
@@ -163,10 +150,25 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
                       ),
                       SizedBox(height: 6.h),
                       Text(
-                        'Create a strong password for ${widget.email}.',
+                        'Changing your password signs you out on all devices.',
                         style: ResTextStyles.subtitle.copyWith(fontSize: 13.sp),
                       ),
                       SizedBox(height: 18.h),
+                      CommonTextField(
+                        title: 'Current password',
+                        controller: _currentController,
+                        hint: 'Enter current password',
+                        isPassword: true,
+                        enabled: !isLoading,
+                        textInputAction: TextInputAction.next,
+                        autofillHints: const [AutofillHints.password],
+                        validator: (value) => Validator.isEmpty(
+                          value,
+                          fieldName: 'Current password',
+                        ),
+                        onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
+                      ),
+                      SizedBox(height: 16.h),
                       CommonTextField(
                         title: 'New password',
                         controller: _passwordController,

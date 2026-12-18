@@ -21,7 +21,6 @@ For local development, use these settings alongside your generated secret.
 ```dotenv
 MONGODB_URI=mongodb://127.0.0.1:27017/civic_connect
 NODE_ENV=development
-OTP_DELIVERY=console
 ```
 
 Start the API with `npm run dev`. Check [GET /health](http://localhost:4000/health).
@@ -31,27 +30,19 @@ Run `flutter pub get` and `flutter run` in `frontend/`. Debug builds use
 pass `--dart-define=BASE_URL=https://your-host.example/api` to Flutter.
 Use an HTTPS endpoint for release builds.
 
-### Verification and recovery
+### Accounts
 
-- Register with a name, email and password. Enter the six-digit code from
-  the backend terminal in local mode or your inbox when SMTP is configured.
-  The API creates an account only after email verification.
-- Codes expire after ten minutes, allow five failed attempts and are replaced
-  on resend. The API limits code requests to five per email per ten minutes.
-- Forgot password uses a separate code. Resetting the password revokes all
-  sessions. Signing out revokes the current session when the API is reachable.
-  Offline sign-out clears the device copy only.
-- The app stores credentials in platform secure storage, with a memory-only
-  fallback, and checks `GET /api/auth/me` before restoring a login.
-  JWTs expire after seven days by default. Each account keeps up to ten sessions.
+Register with a name, email and password. Registration signs you in immediately.
+Email addresses are unverified. Login uses email and password.
 
-### Email delivery
+To update a password, open **Profile > Change password** and enter the current
+password. This signs you out on all devices. There is no signed-out password
+recovery flow. Signing out normally revokes the current session when the API
+is reachable. Offline sign-out clears the device copy only.
 
-For real email, remove `OTP_DELIVERY=console`, set `NODE_ENV=production`,
-and configure `SMTP_HOST`, `SMTP_PORT` (587 for STARTTLS or 465 for TLS),
-`SMTP_USER`, `SMTP_PASS` and `MAIL_FROM` with your provider. Use a verified
-sender. Set `CORS_ORIGIN` to your Flutter web origin when serving web builds.
-Never enable console delivery on a shared server.
+The app stores credentials in platform secure storage, with a memory-only
+fallback, and checks `GET /api/auth/me` before restoring a login.
+JWTs expire after seven days by default. Each account keeps up to ten sessions.
 
 ### Tests
 
@@ -59,6 +50,6 @@ Run `npm test` in `backend/` for the API integration suite. After installing
 Flutter dependencies, run `npm run test:flutter` in the same directory with
 Flutter on PATH to exercise Flutter repositories against the actual API.
 Both commands start isolated MongoDB instances and may download MongoDB
-on the first run. Neither sends mail to real users.
+on the first run.
 Run `flutter test test/screens/non_auth test/services test/screens/auth/home`
 in `frontend/` for the authentication and dashboard tests.

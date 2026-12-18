@@ -44,10 +44,7 @@ abstract final class ApiConst {
   /// Authentication & profile endpoint paths.
   static const String login = '/auth/login';
   static const String register = '/auth/register';
-  static const String verifyOtp = '/auth/verify-otp';
-  static const String resendOtp = '/auth/resend-otp';
-  static const String forgotPassword = '/auth/forgot-password';
-  static const String resetPassword = '/auth/reset-password';
+  static const String changePassword = '/auth/change-password';
   static const String profile = '/auth/me';
   static const String logout = '/auth/logout';
 

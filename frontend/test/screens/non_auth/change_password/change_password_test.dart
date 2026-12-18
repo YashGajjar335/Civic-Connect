@@ -4,15 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:civic_connect/res/res_text_styles.dart';
 import 'package:civic_connect/screens/non_auth/change_password/change_password_sheet.dart';
-import 'package:civic_connect/services/mock_auth_store.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/constant.dart';
 
 void main() {
-  setUp(() {
-    MockAuthStore.instance.reset();
-  });
-
   testWidgets(
     'ChangePasswordSheet validates passwords and returns true on success',
     (tester) async {
@@ -36,9 +33,15 @@ void main() {
                     onPressed: () async {
                       sheetResult = await showChangePasswordSheet(
                         context: context,
-                        email: 'asha@example.com',
-                        otp: '123456',
-                        apiHelper: ApiBaseHelper(),
+                        apiHelper: ApiBaseHelper(
+                          client: MockClient((request) async {
+                            expect(
+                              request.url.path,
+                              '/v1/auth/change-password',
+                            );
+                            return http.Response('{}', 200);
+                          }),
+                        ),
                       );
                     },
                     child: const Text('Open reset sheet'),
@@ -56,11 +59,16 @@ void main() {
       expect(find.byType(ChangePasswordSheet), findsOneWidget);
       expect(find.text('Set a new password'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Update password'));
       await tester.tap(find.text('Update password'));
       await tester.pump();
       expect(find.text('Password is required.'), findsOneWidget);
       expect(find.text('Confirm password is required.'), findsOneWidget);
 
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Enter current password'),
+        'OldPass@123',
+      );
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Enter new password'),
         'NewPass@123',
@@ -69,6 +77,7 @@ void main() {
         find.widgetWithText(TextFormField, 'Re-enter new password'),
         'Mismatch@123',
       );
+      await tester.ensureVisible(find.text('Update password'));
       await tester.tap(find.text('Update password'));
       await tester.pump();
       expect(find.text('Passwords do not match.'), findsOneWidget);
@@ -77,6 +86,7 @@ void main() {
         find.widgetWithText(TextFormField, 'Re-enter new password'),
         'NewPass@123',
       );
+      await tester.ensureVisible(find.text('Update password'));
       await tester.tap(find.text('Update password'));
       await tester.pumpAndSettle();
 

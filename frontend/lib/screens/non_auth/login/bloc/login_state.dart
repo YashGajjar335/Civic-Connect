@@ -41,30 +41,3 @@ final class LoginFailure extends LoginState {
   @override
   List<Object?> get props => [message];
 }
-
-/// Forgot-password OTP request in progress.
-final class ForgotPasswordLoading extends LoginState {
-  const ForgotPasswordLoading();
-}
-
-/// Forgot-password OTP sent successfully for [email].
-final class ForgotPasswordOtpSent extends LoginState {
-  /// Normalized target email address.
-  final String email;
-
-  const ForgotPasswordOtpSent(this.email);
-
-  @override
-  List<Object?> get props => [email];
-}
-
-/// Forgot-password OTP request failed with [message].
-final class ForgotPasswordFailure extends LoginState {
-  /// User-facing failure reason.
-  final String message;
-
-  const ForgotPasswordFailure(this.message);
-
-  @override
-  List<Object?> get props => [message];
-}

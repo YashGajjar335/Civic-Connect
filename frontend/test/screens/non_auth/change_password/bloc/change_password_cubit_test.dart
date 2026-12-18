@@ -9,16 +9,17 @@ import 'package:flutter_test/flutter_test.dart';
 class _FakeChangePasswordRepo extends ChangePasswordRepo {
   bool shouldFail = false;
 
-  _FakeChangePasswordRepo() : super(ApiBaseHelper(), useMockAuth: true);
+  _FakeChangePasswordRepo() : super(ApiBaseHelper());
 
   @override
-  Future<void> resetPassword({
-    required String email,
-    required String otp,
+  Future<void> changePassword({
+    required String currentPassword,
     required String newPassword,
   }) async {
     if (shouldFail) {
-      throw const ValidationException(message: 'Expired reset session.');
+      throw const ValidationException(
+        message: 'Current password is incorrect.',
+      );
     }
   }
 }
@@ -34,11 +35,8 @@ void main() {
     blocTest<ChangePasswordCubit, ChangePasswordState>(
       'emits [ChangePasswordLoading, ChangePasswordSuccess] when submit succeeds',
       build: () => ChangePasswordCubit(repo),
-      act: (cubit) => cubit.submit(
-        email: 'asha@example.com',
-        otp: '123456',
-        newPassword: 'NewPassword@1',
-      ),
+      act: (cubit) =>
+          cubit.submit(currentPassword: '123456', newPassword: 'NewPassword@1'),
       expect: () => [
         const ChangePasswordLoading(),
         const ChangePasswordSuccess(),
@@ -51,14 +49,11 @@ void main() {
         repo.shouldFail = true;
         return ChangePasswordCubit(repo);
       },
-      act: (cubit) => cubit.submit(
-        email: 'asha@example.com',
-        otp: '123456',
-        newPassword: 'NewPassword@1',
-      ),
+      act: (cubit) =>
+          cubit.submit(currentPassword: '123456', newPassword: 'NewPassword@1'),
       expect: () => [
         const ChangePasswordLoading(),
-        const ChangePasswordFailure('Expired reset session.'),
+        const ChangePasswordFailure('Current password is incorrect.'),
       ],
     );
   });

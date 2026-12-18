@@ -71,7 +71,7 @@ abstract final class AppRoutes {
           settings: settings,
           builder: (_) => BlocProvider(
             create: (_) => RegisterCubit(RegisterRepo(helper)),
-            child: RegisterScreen(apiHelper: helper),
+            child: const RegisterScreen(),
           ),
         );
       case login:
@@ -80,7 +80,7 @@ abstract final class AppRoutes {
           settings: settings,
           builder: (_) => BlocProvider(
             create: (_) => LoginCubit(LoginRepo(helper)),
-            child: LoginScreen(apiHelper: helper),
+            child: const LoginScreen(),
           ),
         );
     }

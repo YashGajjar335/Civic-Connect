@@ -24,3 +24,17 @@ export async function login(email: string, password: string) {
   if (user.status !== "active") throw new ApiError(403, "Account is suspended");
   return startSession(user);
 }
+
+export async function changePassword(userId: string, current: string, next: string) {
+  const user = await User.findById(userId).select("+passwordHash");
+  if (!user || Buffer.byteLength(current) > 72 || !(await bcrypt.compare(current, user.passwordHash))) {
+    throw new ApiError(400, "Current password is incorrect");
+  }
+  if (current === next) throw new ApiError(400, "Choose a different password");
+  const passwordHash = await User.hashPassword(next);
+  const result = await User.updateOne(
+    { _id: userId, passwordHash: user.passwordHash, status: "active" },
+    { $set: { passwordHash, sessions: [] } },
+  );
+  if (!result.matchedCount) throw new ApiError(401, "Please sign in again");
+}

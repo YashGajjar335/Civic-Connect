@@ -35,9 +35,8 @@ This repository is under active development. Feature status is tracked honestly 
 - **Networking (`lib/utils/api/`):** Cross-platform `ApiBaseHelper` (`package:http`), `ApiConst`, `ApiResponse`, and `sealed class ApiException` mapping HTTP `400..504`, timeouts, format errors, and network failures.
 - **Authentication Screens (`lib/screens/non_auth/`):**
   - `LoginScreen` (`LoginCubit` + `LoginRepo`): Email and required non-empty password validation, error snackbar feedback, and standard route stack navigation.
-  - `RegisterScreen` (`RegisterCubit` + `RegisterRepo`): Keyboard-responsive scrollable sign-up form with Full name, Email, Password and Confirm password, opening the OTP verification bottom sheet (`OtpVerificationSheet` with `pinput`) on submit.
-  - `OtpVerificationSheet` (`OtpVerificationCubit` + `OtpVerificationRepo` + `OtpTimerStore`): Reusable bottom sheet for Sign Up and Forgot Password using `pinput` individual boxes, Resend OTP between the input area and Verify OTP button, and a timestamp-persisted 30-second countdown across app background/restart.
-  - `ChangePasswordSheet` (`ChangePasswordCubit` + `ChangePasswordRepo`): Bottom sheet after Forgot Password OTP verification for setting and confirming a new password before returning to Sign In.
+  - `RegisterScreen` (`RegisterCubit` + `RegisterRepo`): Keyboard-responsive scrollable sign-up form with Full name, Email, Password and Confirm password. Registration signs the user in immediately.
+  - `ChangePasswordSheet` prompts signed-in residents for their current password and a new password from Profile. A successful change signs out all sessions.
 - **Firebase, Telemetry & Distribution:**
   - Configured Firebase (`civicconnect-160f5`) for Android, iOS, and Web via FlutterFire CLI (`lib/firebase_options.dart`).
   - `AppTelemetry` (`lib/services/app_telemetry.dart`) integrating **Firebase Analytics** (`FirebaseAnalyticsObserver`, screen views, custom events, user IDs) and **Firebase Crashlytics** (`FlutterError.onError`, `PlatformDispatcher.instance.onError`, `recordError`, breadcrumbs).
@@ -59,7 +58,7 @@ This repository is under active development. Feature status is tracked honestly 
 
 - **Flutter / Dart:** Flutter `3.44.4` (stable), Dart `^3.12.2`
 - **Architecture:** Screen-oriented BLoC/Cubit layers (`UI -> Cubit/BLoC -> Screen Repo -> ApiBaseHelper`)
-- **Packages:** `flutter_bloc`, `equatable`, `http`, `flutter_screenutil`, `pinput`, `shared_preferences`, `flutter_map`, `flutter_map_vector_tiles`, `latlong2`, `geolocator`, `permission_handler`, `image_picker`, `firebase_core`, `firebase_analytics`, `firebase_crashlytics`, `clarity_flutter`, `cupertino_icons`; Dev: `flutter_test`, `flutter_lints`, `bloc_test`
+- **Packages:** `flutter_bloc`, `equatable`, `http`, `flutter_screenutil`, `shared_preferences`, `flutter_map`, `flutter_map_vector_tiles`, `latlong2`, `geolocator`, `permission_handler`, `image_picker`, `firebase_core`, `firebase_analytics`, `firebase_crashlytics`, `clarity_flutter`, `cupertino_icons`; Dev: `flutter_test`, `flutter_lints`, `bloc_test`
 
 ```text
 lib/

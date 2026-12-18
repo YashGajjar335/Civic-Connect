@@ -23,13 +23,6 @@ class _FakeLoginRepo extends LoginRepo {
     }
     return LoginSession(email: email, name: 'Resident', token: 'tok');
   }
-
-  @override
-  Future<void> requestPasswordResetOtp({required String email}) async {
-    if (shouldFail) {
-      throw const ValidationException(message: 'Email not found.');
-    }
-  }
 }
 
 void main() {
@@ -68,29 +61,6 @@ void main() {
       expect: () => [
         const LoginLoading(),
         const LoginFailure('Email or password does not match.'),
-      ],
-    );
-
-    blocTest<LoginCubit, LoginState>(
-      'emits [ForgotPasswordLoading, ForgotPasswordOtpSent] when requestPasswordReset succeeds',
-      build: () => LoginCubit(repo),
-      act: (cubit) => cubit.requestPasswordReset(email: ' User@Example.com '),
-      expect: () => [
-        const ForgotPasswordLoading(),
-        const ForgotPasswordOtpSent('user@example.com'),
-      ],
-    );
-
-    blocTest<LoginCubit, LoginState>(
-      'emits [ForgotPasswordLoading, ForgotPasswordFailure] when requestPasswordReset fails',
-      build: () {
-        repo.shouldFail = true;
-        return LoginCubit(repo);
-      },
-      act: (cubit) => cubit.requestPasswordReset(email: 'user@example.com'),
-      expect: () => [
-        const ForgotPasswordLoading(),
-        const ForgotPasswordFailure('Email not found.'),
       ],
     );
   });
