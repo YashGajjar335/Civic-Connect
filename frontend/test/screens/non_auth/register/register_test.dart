@@ -43,11 +43,15 @@ void main() {
 
       final helper = ApiBaseHelper(
         baseUrl: 'https://api.example.com/v1',
-        client: MockClient((_) async {
+        client: MockClient((request) async {
           return http.Response(
             jsonEncode({
-              'token': 'reg-tok',
-              'user': {'name': 'Asha Patel', 'email': 'asha@example.com'},
+              'success': true,
+              'data': {
+                if (request.url.path.endsWith('/verify-otp'))
+                  'token': 'reg-tok',
+                'user': {'name': 'Asha Patel', 'email': 'asha@example.com'},
+              },
             }),
             201,
           );
@@ -74,18 +78,12 @@ void main() {
         find.text('NOTE: Confirm password must match the original password.'),
         findsOneWidget,
       );
-      expect(
-        find.text(
-          'NOTE: Required for resident identity verification when submitting civic reports.',
-        ),
-        findsOneWidget,
-      );
 
-      // All 5 Sign Up text input fields share identical height
+      // All 4 Sign Up text input fields share identical height
       final textFormFields = find.byType(TextFormField);
-      expect(textFormFields, findsNWidgets(5));
+      expect(textFormFields, findsNWidgets(4));
       final firstFieldHeight = tester.getSize(textFormFields.at(0)).height;
-      for (var i = 1; i < 5; i++) {
+      for (var i = 1; i < 4; i++) {
         expect(tester.getSize(textFormFields.at(i)).height, firstFieldHeight);
       }
 
@@ -96,9 +94,7 @@ void main() {
       expect(find.text('Email is required.'), findsOneWidget);
       expect(find.text('Password is required.'), findsOneWidget);
       expect(find.text('Confirm password is required.'), findsOneWidget);
-      expect(find.text('Aadhaar number is required.'), findsOneWidget);
 
-      // Weak password and short Aadhaar trigger specific validation messages
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Enter your full name'),
         'Asha Patel',
@@ -115,10 +111,6 @@ void main() {
         find.widgetWithText(TextFormField, 'Re-enter your password'),
         'different',
       );
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Enter 12-digit Aadhaar number'),
-        '12345',
-      );
 
       await tester.tap(find.text('Create account'));
       await tester.pump();
@@ -127,7 +119,6 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Passwords do not match.'), findsOneWidget);
-      expect(find.text('Aadhaar number must be 12 digits.'), findsOneWidget);
 
       // Missing special character is rejected
       await tester.enterText(
@@ -138,10 +129,6 @@ void main() {
         find.widgetWithText(TextFormField, 'Re-enter your password'),
         'Password1',
       );
-      await tester.enterText(
-        find.widgetWithText(TextFormField, 'Enter 12-digit Aadhaar number'),
-        '234567890123',
-      );
       await tester.tap(find.text('Create account'));
       await tester.pump();
       expect(
@@ -149,7 +136,6 @@ void main() {
         findsOneWidget,
       );
 
-      // Fill strong matching password and valid 12-digit Aadhaar
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Enter your password'),
         'Civic@123',
@@ -209,7 +195,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(_buildTestApp(helper));
       expect(find.text('Create an account'), findsOneWidget);
-      expect(find.text('Civic Connect · Surat'), findsNothing);
+      expect(find.text('Civic Connect · Ahmedabad'), findsNothing);
 
       // Simulate open soft keyboard (320px bottom inset on iPhone 16)
       tester.view.viewInsets = FakeViewPadding(
@@ -233,7 +219,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(1280, 800));
       await tester.pumpAndSettle();
       expect(find.text('Create an account'), findsOneWidget);
-      expect(find.text('Civic Connect · Surat'), findsOneWidget);
+      expect(find.text('Civic Connect · Ahmedabad'), findsOneWidget);
     },
   );
 

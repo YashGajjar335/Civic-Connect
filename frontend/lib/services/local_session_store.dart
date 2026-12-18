@@ -1,31 +1,36 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
 import 'package:civic_connect/screens/non_auth/login/repo/login_repo.dart';
 
-/// Persistent local storage for authenticated resident sessions and their
-/// saved Explore location preferences using [SharedPreferences] with a
-/// resilient in-memory fallback for headless tests.
+/// Credentials use platform secure storage. Explore preferences stay separate.
 class LocalSessionStore {
   LocalSessionStore._();
 
   /// Shared singleton used by app routes and screens.
   static final LocalSessionStore instance = LocalSessionStore._();
 
-  static const String _sessionKey = 'civic_connect.active_session';
+  static const String _sessionKey =
+      'civic_connect.active_session.'
+      '${String.fromEnvironment("BASE_URL", defaultValue: "local")}';
   static const String _locationPrefix = 'civic_connect.explore_location_';
 
   String? _memorySessionJson;
+
+  bool get hasActiveSession => _memorySessionJson != null;
   final Map<String, String> _memoryLocations = <String, String>{};
 
   String _locationKey(String email) =>
       '$_locationPrefix${email.trim().toLowerCase()}';
 
-  /// Saves the signed-in user [session] to local storage.
+  static const _storage = FlutterSecureStorage();
+
   Future<void> saveSession(LoginSession session) async {
+    if (session.token.isEmpty) return;
     final encoded = jsonEncode({
       'token': session.token,
       'name': session.name,
@@ -33,45 +38,31 @@ class LocalSessionStore {
     });
     _memorySessionJson = encoded;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_sessionKey, encoded);
+      await _storage.write(key: _sessionKey, value: encoded);
     } catch (_) {
-      // Fallback already cached in memory.
+      // Devices without secure storage keep only the in-memory session.
     }
   }
 
-  /// Restores the previously saved [LoginSession], if one exists.
   Future<LoginSession?> getSession() async {
-    String? raw;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      raw = prefs.getString(_sessionKey) ?? _memorySessionJson;
-    } catch (_) {
-      raw = _memorySessionJson;
-    }
-    if (raw == null || raw.isEmpty) return null;
-
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map<String, dynamic>) return null;
-      final token = decoded['token']?.toString() ?? '';
-      final name = decoded['name']?.toString() ?? '';
-      final email = decoded['email']?.toString() ?? '';
-      if (email.isEmpty) return null;
-      return LoginSession(token: token, name: name, email: email);
+      final raw = _memorySessionJson ?? await _storage.read(key: _sessionKey);
+      if (raw == null) return null;
+      final data = jsonDecode(raw) as Map<String, dynamic>;
+      final session = LoginSession.fromJson(data, fallbackEmail: '');
+      if (session.email.isEmpty || session.token.isEmpty) return null;
+      return session;
     } catch (_) {
       return null;
     }
   }
 
-  /// Clears the active saved session (e.g., on Sign out).
   Future<void> clearSession() async {
     _memorySessionJson = null;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_sessionKey);
+      await _storage.delete(key: _sessionKey);
     } catch (_) {
-      // Ignore storage failures.
+      // Storage may be unavailable on this platform.
     }
   }
 
@@ -157,9 +148,10 @@ class LocalSessionStore {
   Future<void> resetForTesting() async {
     _memorySessionJson = null;
     _memoryLocations.clear();
+    await clearSession();
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove(_sessionKey);
+      await prefs.remove('civic_connect.active_session');
       final keys = prefs
           .getKeys()
           .where((k) => k.startsWith(_locationPrefix))

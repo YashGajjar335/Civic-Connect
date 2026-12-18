@@ -127,6 +127,7 @@ class OtpVerificationCubit extends Cubit<OtpVerificationState> {
 
   /// Verifies [otp] via [OtpVerificationRepo.verifyOtp].
   Future<void> verifyOtp(String otp) async {
+    if (state.isBusy || state.status == OtpVerificationStatus.verified) return;
     final normalizedOtp = otp.trim();
     emit(
       state.copyWith(status: OtpVerificationStatus.verifying, clearError: true),

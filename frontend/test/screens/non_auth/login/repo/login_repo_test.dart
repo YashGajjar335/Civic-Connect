@@ -19,8 +19,11 @@ void main() {
           expect(body['email'], 'resident@example.com');
           return http.Response(
             jsonEncode({
-              'token': 'jwt-123',
-              'user': {'email': 'resident@example.com', 'name': 'Asha Patel'},
+              'success': true,
+              'data': {
+                'token': 'jwt-123',
+                'user': {'email': 'resident@example.com', 'name': 'Asha Patel'},
+              },
             }),
             200,
           );

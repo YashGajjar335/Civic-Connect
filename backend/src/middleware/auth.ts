@@ -5,6 +5,7 @@ import { User, type UserRole } from "../models/User.js";
 import { ApiError } from "../utils/apiError.js";
 
 export interface AuthPayload {
+  sid: string;
   sub: string;
   role: UserRole;
 }
@@ -12,6 +13,7 @@ export interface AuthPayload {
 declare global {
   namespace Express {
     interface Request {
+      sessionId?: string;
       userId?: string;
       userRole?: UserRole;
     }
@@ -38,16 +40,17 @@ export async function requireAuth(
     const token = header.slice(7);
     let decoded: AuthPayload;
     try {
-      decoded = jwt.verify(token, env.jwtSecret) as AuthPayload;
+      decoded = jwt.verify(token, env.jwtSecret, { algorithms: ["HS256"] }) as AuthPayload;
     } catch {
       throw new ApiError(401, "Invalid or expired token");
     }
 
-    const user = await User.findById(decoded.sub).select("_id role status");
-    if (!user || user.status !== "active") {
+    const user = await User.findOne({ _id: decoded.sub, sessions: decoded.sid }).select("_id role status");
+    if (!decoded.sid || !user || user.status !== "active") {
       throw new ApiError(401, "Account not found or inactive");
     }
 
+    req.sessionId = decoded.sid;
     req.userId = String(user._id);
     req.userRole = user.role;
     next();

@@ -19,9 +19,9 @@ final class RegisterLoading extends RegisterState {
   const RegisterLoading();
 }
 
-/// Registration succeeded with an active [session].
+/// Registration is awaiting email verification.
 final class RegisterSuccess extends RegisterState {
-  /// Authenticated session details.
+  /// Pending resident details.
   final LoginSession session;
 
   const RegisterSuccess(this.session);

@@ -7,6 +7,7 @@ export interface IUser {
   name: string;
   email: string;
   phone?: string;
+  sessions: string[];
   passwordHash: string;
   role: UserRole;
   assuranceTier: "demo" | "basic" | "verified";
@@ -29,6 +30,7 @@ const userSchema = new Schema<IUser>(
       maxlength: 254,
     },
     phone: { type: String, trim: true, maxlength: 20 },
+    sessions: { type: [String], default: [] },
     passwordHash: { type: String, required: true, select: false },
     role: {
       type: String,

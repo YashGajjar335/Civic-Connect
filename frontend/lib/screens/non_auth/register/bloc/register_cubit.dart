@@ -19,7 +19,6 @@ class RegisterCubit extends Cubit<RegisterState> {
     required String fullName,
     required String email,
     required String password,
-    required String aadhaarNumber,
   }) async {
     emit(const RegisterLoading());
     try {
@@ -27,7 +26,6 @@ class RegisterCubit extends Cubit<RegisterState> {
         fullName: fullName,
         email: email,
         password: password,
-        aadhaarNumber: aadhaarNumber,
       );
       if (!isClosed) {
         emit(RegisterSuccess(session));

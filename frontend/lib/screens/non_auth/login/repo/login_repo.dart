@@ -86,14 +86,18 @@ class LoginRepo {
       body: {'email': normalizedEmail, 'password': password},
     );
 
-    final data = response.data;
-    if (data is! Map<String, dynamic>) {
+    final data = ApiConst.authData(response.data);
+    if (data.isEmpty) {
       throw const FormatApiException(
         message: 'Unexpected sign-in response format.',
       );
     }
 
-    return LoginSession.fromJson(data, fallbackEmail: normalizedEmail);
+    final session = LoginSession.fromJson(data, fallbackEmail: normalizedEmail);
+    if (session.token.trim().isEmpty) {
+      throw const FormatApiException(message: 'Missing session token.');
+    }
+    return session;
   }
 
   /// Sends a password-reset OTP for [email] via prototype mock store or

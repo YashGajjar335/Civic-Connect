@@ -1,4 +1,5 @@
 import 'package:civic_connect/res/res_text_styles.dart';
+import 'package:civic_connect/services/local_session_store.dart';
 import 'package:civic_connect/screens/non_auth/login/repo/login_repo.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/app_routes.dart';
@@ -34,6 +35,18 @@ Widget _buildDashboardApp() {
 }
 
 void main() {
+  setUp(() async {
+    await LocalSessionStore.instance.saveSession(
+      const LoginSession(
+        email: 'asha@example.com',
+        name: 'Asha Patel',
+        token: 'mock-tok',
+      ),
+    );
+  });
+
+  tearDown(() => LocalSessionStore.instance.clearSession());
+
   testWidgets(
     'Dashboard switches between Explore, Saved, Alerts, Profile and opens Report via central FAB',
     (tester) async {

@@ -35,7 +35,7 @@ This repository is under active development. Feature status is tracked honestly 
 - **Networking (`lib/utils/api/`):** Cross-platform `ApiBaseHelper` (`package:http`), `ApiConst`, `ApiResponse`, and `sealed class ApiException` mapping HTTP `400..504`, timeouts, format errors, and network failures.
 - **Authentication Screens (`lib/screens/non_auth/`):**
   - `LoginScreen` (`LoginCubit` + `LoginRepo`): Email and required non-empty password validation, error snackbar feedback, and standard route stack navigation.
-  - `RegisterScreen` (`RegisterCubit` + `RegisterRepo`): Keyboard-responsive scrollable sign-up form with Full name, Email, Password, Confirm password, and 12-digit Aadhaar verification fields, opening the OTP verification bottom sheet (`OtpVerificationSheet` with `pinput`) on submit.
+  - `RegisterScreen` (`RegisterCubit` + `RegisterRepo`): Keyboard-responsive scrollable sign-up form with Full name, Email, Password and Confirm password, opening the OTP verification bottom sheet (`OtpVerificationSheet` with `pinput`) on submit.
   - `OtpVerificationSheet` (`OtpVerificationCubit` + `OtpVerificationRepo` + `OtpTimerStore`): Reusable bottom sheet for Sign Up and Forgot Password using `pinput` individual boxes, Resend OTP between the input area and Verify OTP button, and a timestamp-persisted 30-second countdown across app background/restart.
   - `ChangePasswordSheet` (`ChangePasswordCubit` + `ChangePasswordRepo`): Bottom sheet after Forgot Password OTP verification for setting and confirming a new password before returning to Sign In.
 - **Firebase, Telemetry & Distribution:**
@@ -46,11 +46,11 @@ This repository is under active development. Feature status is tracked honestly 
 
 ### Partially Implemented
 - **Home Shell (`lib/screens/auth/home/`):** Authenticated landing shell (`HomeScreen`, `HomeCubit`, `HomeRepo`) displaying the active resident session and `Sign out`.
-- **API Base URL (`lib/utils/api/api_const.dart`):** Defaults to `https://api.example.com/v1` (override via `--dart-define=BASE_URL=...`) pending live backend deployment.
+- **Authentication API** uses the [root setup instructions](../README.md).
 
 ### Planned
 - **P0 Citizen & Demo Workflows:** Public incident map and accessible list view, duplicate-aware report creation with manual pin placement, supporting/following incidents, saved-area subscriptions, in-app notification inbox, community observations/repair checks, simulated officer workflow, and moderation controls.
-- **Infrastructure:** Persistent auth token storage (`lib/services/`) and remaining shared widgets (`CommonDialog`, `CommonDivider`, `CommonEmptyView`).
+- **Infrastructure:** Remaining shared widgets (`CommonDialog`, `CommonDivider`, `CommonEmptyView`).
 - **P1/P2 Pilot & Expansion:** Ward pilot workflows, validated service-area polygons, authorized municipal portal interoperability, multilingual support (Gujarati, Hindi, English), and historical heatmaps.
 
 ---
@@ -92,7 +92,7 @@ lib/
 ### Run Locally
 ```bash
 flutter pub get
-flutter run --dart-define=BASE_URL=https://your-api-url/v1
+flutter run --dart-define=BASE_URL=https://your-api-url/api
 ```
 
 ### Format, Analyze & Test

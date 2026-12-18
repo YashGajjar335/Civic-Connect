@@ -23,11 +23,9 @@ class RegisterRepo {
     required String fullName,
     required String email,
     required String password,
-    required String aadhaarNumber,
   }) async {
     final normalizedName = fullName.trim();
     final normalizedEmail = email.trim().toLowerCase();
-    final normalizedAadhaar = aadhaarNumber.replaceAll(RegExp(r'\s+'), '');
 
     if (_useMockAuth) {
       return MockAuthStore.instance.registerPending(
@@ -44,12 +42,11 @@ class RegisterRepo {
         'name': normalizedName,
         'email': normalizedEmail,
         'password': password,
-        'aadhaarNumber': normalizedAadhaar,
       },
     );
 
-    final data = response.data;
-    if (data is! Map<String, dynamic>) {
+    final data = ApiConst.authData(response.data);
+    if (data.isEmpty) {
       throw const FormatApiException(
         message: 'Unexpected sign-up response format.',
       );

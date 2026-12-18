@@ -16,9 +16,9 @@ void main() {
           expect(request.url.path, '/v1/auth/register');
           expect(request.method, 'POST');
           final body = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(body.containsKey('aadhaarNumber'), isFalse);
           expect(body['name'], 'Asha Patel');
           expect(body['email'], 'asha@example.com');
-          expect(body['aadhaarNumber'], '234567890123');
           return http.Response(
             jsonEncode({
               'token': 'reg-tok',
@@ -34,7 +34,6 @@ void main() {
         fullName: ' Asha Patel ',
         email: ' Asha@Example.com ',
         password: 'Password@1',
-        aadhaarNumber: '234567890123',
       );
 
       expect(session.email, 'asha@example.com');
@@ -59,7 +58,6 @@ void main() {
           fullName: 'Asha Patel',
           email: 'asha@example.com',
           password: 'Password@1',
-          aadhaarNumber: '234567890123',
         ),
         throwsA(isA<ValidationException>()),
       );

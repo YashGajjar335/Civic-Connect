@@ -65,12 +65,16 @@ class OtpVerificationRepo {
       return null;
     }
 
-    final data = response.data;
-    if (data is Map<String, dynamic>) {
-      return LoginSession.fromJson(data, fallbackEmail: normalizedEmail);
-    }
-    if (pendingSession != null) {
-      return pendingSession;
+    final data = ApiConst.authData(response.data);
+    if (data.isNotEmpty) {
+      final session = LoginSession.fromJson(
+        data,
+        fallbackEmail: normalizedEmail,
+      );
+      if (session.token.trim().isEmpty) {
+        throw const FormatApiException(message: 'Missing session token.');
+      }
+      return session;
     }
     throw const FormatApiException(
       message: 'Unexpected OTP verification response format.',

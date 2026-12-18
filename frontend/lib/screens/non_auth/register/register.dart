@@ -53,13 +53,11 @@ class _RegisterFormBodyState extends State<_RegisterFormBody> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  final _aadhaarController = TextEditingController();
 
   final _nameFocus = FocusNode();
   final _emailFocus = FocusNode();
   final _passwordFocus = FocusNode();
   final _confirmPasswordFocus = FocusNode();
-  final _aadhaarFocus = FocusNode();
 
   @override
   void initState() {
@@ -78,12 +76,10 @@ class _RegisterFormBodyState extends State<_RegisterFormBody> {
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
-    _aadhaarController.dispose();
     _nameFocus.dispose();
     _emailFocus.dispose();
     _passwordFocus.dispose();
     _confirmPasswordFocus.dispose();
-    _aadhaarFocus.dispose();
     super.dispose();
   }
 
@@ -96,9 +92,11 @@ class _RegisterFormBodyState extends State<_RegisterFormBody> {
       apiHelper: widget.apiHelper,
     );
     if (!mounted || otpResult == null) return;
-    final verifiedSession = otpResult.session ?? pendingSession;
-    unawaited(LocalSessionStore.instance.saveSession(verifiedSession));
-    unawaited(AppTelemetry.setUserId(verifiedSession.email));
+    final verifiedSession = otpResult.session;
+    if (verifiedSession == null || verifiedSession.token.isEmpty) return;
+    await LocalSessionStore.instance.saveSession(verifiedSession);
+    if (!mounted) return;
+
     await Navigator.of(context).pushNamedAndRemoveUntil(
       AppRoutes.home,
       (_) => false,
@@ -114,7 +112,6 @@ class _RegisterFormBodyState extends State<_RegisterFormBody> {
       fullName: _nameController.text,
       email: _emailController.text,
       password: _passwordController.text,
-      aadhaarNumber: _aadhaarController.text,
     );
   }
 
@@ -133,7 +130,6 @@ class _RegisterFormBodyState extends State<_RegisterFormBody> {
             ..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(content: Text(state.message)));
         } else if (state is RegisterSuccess) {
-          _aadhaarController.clear();
           unawaited(
             AppTelemetry.logEvent(
               'sign_up_submitted',
@@ -275,34 +271,12 @@ class _RegisterFormBodyState extends State<_RegisterFormBody> {
                               isPassword: true,
                               enabled: !isLoading,
                               contentPadding: fieldPadding,
-                              textInputAction: TextInputAction.next,
+                              textInputAction: TextInputAction.done,
                               autofillHints: const [AutofillHints.newPassword],
                               validator: (value) => Validator.isConfirmPassword(
                                 value,
                                 _passwordController.text,
                               ),
-                              onFieldSubmitted: (_) =>
-                                  _aadhaarFocus.requestFocus(),
-                            ),
-                            SizedBox(height: 10.h),
-                            CommonTextField(
-                              title: 'Aadhaar number',
-                              controller: _aadhaarController,
-                              focusNode: _aadhaarFocus,
-                              hint: 'Enter 12-digit Aadhaar number',
-                              note:
-                                  'Required for resident identity verification when submitting civic reports.',
-                              enabled: !isLoading,
-                              contentPadding: fieldPadding,
-                              keyboardType: TextInputType.number,
-                              textInputAction: TextInputAction.done,
-                              inputFormatters: [
-                                FilteringTextInputFormatter.digitsOnly,
-                                LengthLimitingTextInputFormatter(
-                                  AppConstants.aadhaarLength,
-                                ),
-                              ],
-                              validator: Validator.isAadhaar,
                               onFieldSubmitted: (_) =>
                                   _onCreateAccountPressed(),
                             ),

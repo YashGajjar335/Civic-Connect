@@ -173,7 +173,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(backend.events, containsAll(['login_attempt', 'login_success']));
-        expect(backend.userIds, contains('asha@example.com'));
+        expect(backend.userIds, isNot(contains('asha@example.com')));
         expect(backend.screenViews, contains('dashboard_screen'));
 
         await tester.tap(find.text('Profile').last);

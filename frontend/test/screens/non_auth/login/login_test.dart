@@ -187,12 +187,12 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(390, 844));
     await tester.pumpWidget(_buildTestApp(helper));
     expect(find.text('Welcome back'), findsOneWidget);
-    expect(find.text('Civic Connect · Surat'), findsNothing);
+    expect(find.text('Civic Connect · Ahmedabad'), findsNothing);
 
     await tester.binding.setSurfaceSize(const Size(1280, 800));
     await tester.pumpAndSettle();
     expect(find.text('Welcome back'), findsOneWidget);
-    expect(find.text('Civic Connect · Surat'), findsOneWidget);
+    expect(find.text('Civic Connect · Ahmedabad'), findsOneWidget);
 
     await tester.binding.setSurfaceSize(null);
   });

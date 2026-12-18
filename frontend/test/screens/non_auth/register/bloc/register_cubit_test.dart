@@ -17,7 +17,6 @@ class _FakeRegisterRepo extends RegisterRepo {
     required String fullName,
     required String email,
     required String password,
-    required String aadhaarNumber,
   }) async {
     if (shouldFail) {
       throw const ValidationException(
@@ -43,7 +42,6 @@ void main() {
         fullName: 'Asha Patel',
         email: 'asha@example.com',
         password: 'Password@1',
-        aadhaarNumber: '234567890123',
       ),
       expect: () => [
         const RegisterLoading(),
@@ -67,7 +65,6 @@ void main() {
         fullName: 'Asha Patel',
         email: 'asha@example.com',
         password: 'Password@1',
-        aadhaarNumber: '234567890123',
       ),
       expect: () => [
         const RegisterLoading(),

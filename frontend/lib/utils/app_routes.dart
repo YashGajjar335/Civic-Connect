@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:civic_connect/services/auth_session.dart';
+import 'package:civic_connect/services/local_session_store.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:civic_connect/screens/auth/home/bloc/home_cubit.dart';
@@ -33,11 +35,24 @@ abstract final class AppRoutes {
     RouteSettings settings, {
     ApiBaseHelper? apiHelper,
   }) {
-    final helper = apiHelper ?? ApiBaseHelper();
+    final helper = apiHelper ?? AuthSession.client();
 
+    final protected = settings.name == report || settings.name == home;
+    if (protected && !LocalSessionStore.instance.hasActiveSession) {
+      return onGenerateRoute(
+        const RouteSettings(name: login),
+        apiHelper: apiHelper,
+      );
+    }
     switch (settings.name) {
       case home:
-        final session = settings.arguments as LoginSession?;
+        final session = settings.arguments;
+        if (session is! LoginSession || session.token.isEmpty) {
+          return onGenerateRoute(
+            const RouteSettings(name: login),
+            apiHelper: apiHelper,
+          );
+        }
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => BlocProvider(
@@ -48,7 +63,8 @@ abstract final class AppRoutes {
       case report:
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) => ReportScreen(repo: ReportRepo(helper)),
+          builder: (_) =>
+              ReportScreen(repo: ReportRepo(apiHelper ?? ApiBaseHelper())),
         );
       case register:
         return MaterialPageRoute<void>(

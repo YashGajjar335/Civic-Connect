@@ -184,6 +184,7 @@ class _OtpVerificationSheetState extends State<OtpVerificationSheet>
     );
 
     return BlocConsumer<OtpVerificationCubit, OtpVerificationState>(
+      listenWhen: (previous, next) => previous.status != next.status,
       listener: (context, state) {
         if (state.status == OtpVerificationStatus.failure &&
             state.errorMessage != null) {

@@ -48,7 +48,14 @@ abstract final class ApiConst {
   static const String resendOtp = '/auth/resend-otp';
   static const String forgotPassword = '/auth/forgot-password';
   static const String resetPassword = '/auth/reset-password';
-  static const String refreshToken = '/auth/refresh';
-  static const String profile = '/user/profile';
+  static const String profile = '/auth/me';
+  static const String logout = '/auth/logout';
+
+  static Map<String, dynamic> authData(dynamic response) {
+    if (response is! Map<String, dynamic>) return {};
+    final data = response['data'];
+    return data is Map<String, dynamic> ? data : response;
+  }
+
   static const String issues = '/issues';
 }

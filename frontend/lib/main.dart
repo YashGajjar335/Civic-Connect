@@ -7,7 +7,7 @@ import 'package:civic_connect/firebase_options.dart';
 import 'package:civic_connect/res/res_text_styles.dart';
 import 'package:civic_connect/screens/non_auth/login/repo/login_repo.dart';
 import 'package:civic_connect/services/app_telemetry.dart';
-import 'package:civic_connect/services/local_session_store.dart';
+import 'package:civic_connect/services/auth_session.dart';
 import 'package:civic_connect/utils/app_routes.dart';
 import 'package:civic_connect/utils/constant.dart';
 
@@ -15,7 +15,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   await AppTelemetry.initializeCrashlytics();
-  final savedSession = await LocalSessionStore.instance.getSession();
+  final savedSession = await AuthSession.restore();
 
   final clarityConfig = ClarityConfig(
     projectId: AppConstants.clarityProjectId,

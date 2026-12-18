@@ -135,7 +135,7 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<LoginCubit, LoginState>(
-      listener: (context, state) {
+      listener: (context, state) async {
         if (state is LoginFailure) {
           unawaited(
             AppTelemetry.logEvent(
@@ -147,8 +147,9 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
             ..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(content: Text(state.message)));
         } else if (state is LoginSuccess) {
-          unawaited(LocalSessionStore.instance.saveSession(state.session));
-          unawaited(AppTelemetry.setUserId(state.session.email));
+          await LocalSessionStore.instance.saveSession(state.session);
+          if (!context.mounted) return;
+
           unawaited(
             AppTelemetry.logEvent(
               'login_success',
