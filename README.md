@@ -28,11 +28,16 @@ This repository is under active development. Feature status is tracked honestly 
 ### Implemented
 - **Design System & Responsive Sizing (`lib/res/`, `flutter_screenutil`):** Color tokens (`ResColors`), typography (`ResTextStyles`), spacing/radii (`ResFonts`), Material 3 `AppTheme.light`, and `ScreenUtilInit` configured with iPhone 16 base dimensions (`393 x 852`).
 - **Centralized Validation (`lib/utils/validators/validator.dart`):** `isEmpty`, `isEmail`, `isPassword` (min 8 chars, uppercase, lowercase, digit, special character), `isAadhaar` (required 12-digit format), `isConfirmPassword`, `isName`, `isPhone`, `isNumeric`, and `combine`.
-- **Shared UI Components (`lib/widget/`):** `CommonTextField` (unified title, uniform input sizing, and `NOTE:` footer), `CommonButton`, `CommonLoader`, `CivicBrandLogo`, and `AuthSplitLayout`.
+- **Shared UI Components (`lib/widget/`):** `CommonTextField` (unified title, uniform input sizing, and `NOTE:` footer), `CommonButton`, `CommonPermissionDialog`, `CommonLoader`, `CivicBrandLogo`, and `AuthSplitLayout`.
+- **Reusable Runtime Permission Handler (`lib/services/app_permission_service.dart`, `lib/widget/view/common_permission_dialog.dart`):** Centralized permission request flow for Location, Camera, Microphone, Photos, and Notifications with platform Settings step guidance, direct App Settings navigation, and resume status re-checking.
+- **Explore Map (`lib/screens/auth/explore/`):** Interactive OpenFreeMap (`flutter_map` + `flutter_map_vector_tiles`) map with category marker pins, synchronized horizontal `PageView` preview cards, live geolocation + recenter, place autocomplete + issue search, Filter & Sort sheet, Map layers (`Standard`, `Simple`, `Night`), and Nearby Issues list/detail views.
+- **Dashboard Tabs (`Saved`, `Alerts`, `Profile`) & Report Issue Flow (`lib/screens/auth/`):** Bottom-nav pill & unread dot indicators (`HomeScreen`), `SavedScreen` alert locations + followed issues, `AlertsScreen` unread inbox + filters, `ProfileScreen` resident card & permission controls, and two-step `ReportScreen` (OpenFreeMap location picker + category/details + camera photo capture with reusable permission handling).
 - **Networking (`lib/utils/api/`):** Cross-platform `ApiBaseHelper` (`package:http`), `ApiConst`, `ApiResponse`, and `sealed class ApiException` mapping HTTP `400..504`, timeouts, format errors, and network failures.
 - **Authentication Screens (`lib/screens/non_auth/`):**
   - `LoginScreen` (`LoginCubit` + `LoginRepo`): Email and required non-empty password validation, error snackbar feedback, and standard route stack navigation.
-  - `RegisterScreen` (`RegisterCubit` + `RegisterRepo`): Keyboard-responsive scrollable sign-up form with Full name, Email, Password, Confirm password, and 12-digit Aadhaar verification fields.
+  - `RegisterScreen` (`RegisterCubit` + `RegisterRepo`): Keyboard-responsive scrollable sign-up form with Full name, Email, Password, Confirm password, and 12-digit Aadhaar verification fields, opening the OTP verification bottom sheet (`OtpVerificationSheet` with `pinput`) on submit.
+  - `OtpVerificationSheet` (`OtpVerificationCubit` + `OtpVerificationRepo` + `OtpTimerStore`): Reusable bottom sheet for Sign Up and Forgot Password using `pinput` individual boxes, Resend OTP between the input area and Verify OTP button, and a timestamp-persisted 30-second countdown across app background/restart.
+  - `ChangePasswordSheet` (`ChangePasswordCubit` + `ChangePasswordRepo`): Bottom sheet after Forgot Password OTP verification for setting and confirming a new password before returning to Sign In.
 - **Firebase, Telemetry & Distribution:**
   - Configured Firebase (`civicconnect-160f5`) for Android, iOS, and Web via FlutterFire CLI (`lib/firebase_options.dart`).
   - `AppTelemetry` (`lib/services/app_telemetry.dart`) integrating **Firebase Analytics** (`FirebaseAnalyticsObserver`, screen views, custom events, user IDs) and **Firebase Crashlytics** (`FlutterError.onError`, `PlatformDispatcher.instance.onError`, `recordError`, breadcrumbs).
@@ -54,7 +59,7 @@ This repository is under active development. Feature status is tracked honestly 
 
 - **Flutter / Dart:** Flutter `3.44.4` (stable), Dart `^3.12.2`
 - **Architecture:** Screen-oriented BLoC/Cubit layers (`UI -> Cubit/BLoC -> Screen Repo -> ApiBaseHelper`)
-- **Packages:** `flutter_bloc`, `equatable`, `http`, `flutter_screenutil`, `firebase_core`, `firebase_analytics`, `firebase_crashlytics`, `clarity_flutter`, `cupertino_icons`; Dev: `flutter_test`, `flutter_lints`, `bloc_test`
+- **Packages:** `flutter_bloc`, `equatable`, `http`, `flutter_screenutil`, `pinput`, `shared_preferences`, `flutter_map`, `flutter_map_vector_tiles`, `latlong2`, `geolocator`, `permission_handler`, `image_picker`, `firebase_core`, `firebase_analytics`, `firebase_crashlytics`, `clarity_flutter`, `cupertino_icons`; Dev: `flutter_test`, `flutter_lints`, `bloc_test`
 
 ```text
 lib/

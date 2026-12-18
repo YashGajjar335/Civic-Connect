@@ -94,6 +94,16 @@ void main() {
     });
   });
 
+  group('Validator.isOtp', () {
+    test('enforces required 6-digit OTP format', () {
+      expect(Validator.isOtp(null), 'OTP is required.');
+      expect(Validator.isOtp('   '), 'OTP is required.');
+      expect(Validator.isOtp('12345'), 'OTP must be 6 digits.');
+      expect(Validator.isOtp('12345a'), 'OTP must contain digits only.');
+      expect(Validator.isOtp('123456'), isNull);
+    });
+  });
+
   group('Validator.isConfirmPassword', () {
     test('verifies required non-empty and matching passwords', () {
       expect(

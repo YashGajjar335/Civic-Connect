@@ -5,18 +5,20 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:civic_connect/res/res_colors.dart';
-import 'package:civic_connect/res/res_fonts.dart';
 import 'package:civic_connect/res/res_text_styles.dart';
+import 'package:civic_connect/screens/auth/alerts/alerts.dart';
+import 'package:civic_connect/screens/auth/explore/explore.dart';
 import 'package:civic_connect/screens/auth/home/bloc/home_cubit.dart';
 import 'package:civic_connect/screens/auth/home/bloc/home_state.dart';
+import 'package:civic_connect/screens/auth/profile/profile.dart';
+import 'package:civic_connect/screens/auth/saved/saved.dart';
 import 'package:civic_connect/services/app_telemetry.dart';
+import 'package:civic_connect/services/local_session_store.dart';
 import 'package:civic_connect/utils/app_routes.dart';
-import 'package:civic_connect/utils/constant.dart';
-import 'package:civic_connect/widget/ui/civic_brand_logo.dart';
 import 'package:civic_connect/widget/ui/common_loader.dart';
-import 'package:civic_connect/widget/view/common_button.dart';
 
-/// Authenticated landing screen reached after login or sign up.
+/// Authenticated dashboard shell hosting Explore, Saved, Alerts, Profile,
+/// and the central Report action.
 class HomeScreen extends StatefulWidget {
   /// Creates a [HomeScreen].
   const HomeScreen({super.key});
@@ -26,118 +28,229 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  static const List<String> _tabNames = [
+    'explore',
+    'saved',
+    'alerts',
+    'profile',
+  ];
+
+  int _unreadAlertsCount = 2;
+
   @override
   void initState() {
     super.initState();
     unawaited(
       AppTelemetry.logScreenView(
-        screenName: 'home_screen',
+        screenName: 'dashboard_screen',
         screenClass: 'HomeScreen',
       ),
     );
   }
 
+  void _onSelectTab(int index) {
+    unawaited(
+      AppTelemetry.logEvent(
+        'dashboard_tab_select',
+        parameters: {'tab': _tabNames[index]},
+      ),
+    );
+    context.read<HomeCubit>().selectTab(index);
+  }
+
+  void _onReportPressed() {
+    unawaited(AppTelemetry.logEvent('dashboard_report_open'));
+    Navigator.of(context).pushNamed(AppRoutes.report);
+  }
+
+  void _onSignOutPressed() {
+    unawaited(AppTelemetry.logEvent('sign_out'));
+    context.read<HomeCubit>().signOut();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: ResColors.canvasBg,
-      appBar: AppBar(
-        backgroundColor: ResColors.white,
-        surfaceTintColor: Colors.transparent,
-        title: const CivicBrandLogo(emblemSize: 28, fontSize: 19),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: ResColors.line),
+    return BlocConsumer<HomeCubit, HomeState>(
+      listener: (context, state) {
+        if (state is HomeSignedOut) {
+          unawaited(LocalSessionStore.instance.clearSession());
+          unawaited(AppTelemetry.setUserId(null));
+          Navigator.of(
+            context,
+          ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+        }
+      },
+      builder: (context, state) => switch (state) {
+        HomeLoading() || HomeSignedOut() => const Scaffold(
+          backgroundColor: ResColors.canvasBg,
+          body: CommonLoader(),
         ),
-      ),
-      body: BlocConsumer<HomeCubit, HomeState>(
-        listener: (context, state) {
-          if (state is HomeSignedOut) {
-            unawaited(AppTelemetry.setUserId(null));
-            Navigator.of(context).pushReplacementNamed(AppRoutes.login);
-          }
-        },
-        builder: (context, state) => switch (state) {
-          HomeLoading() || HomeSignedOut() => const CommonLoader(),
-          HomeLoaded(:final session) => Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: AppConstants.railMaxWidth,
+        HomeLoaded(:final session, :final selectedIndex) => Scaffold(
+          backgroundColor: ResColors.canvasBg,
+          body: IndexedStack(
+            index: selectedIndex,
+            children: [
+              ExploreScreen(
+                userInitials: _initialsFor(session.name),
+                userEmail: session.email,
               ),
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(ResFonts.spaceLg.r),
-                child: Container(
-                  padding: EdgeInsets.all(ResFonts.spaceLg.r),
-                  decoration: BoxDecoration(
-                    color: ResColors.white,
-                    borderRadius: BorderRadius.circular(ResFonts.radiusCard.r),
-                    border: Border.all(color: ResColors.line),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        'Welcome, ${session.name}',
-                        style: ResTextStyles.h1.copyWith(fontSize: 24.sp),
-                      ),
-                      SizedBox(height: 6.h),
-                      Text(
-                        session.email,
-                        style: ResTextStyles.subtitle.copyWith(fontSize: 14.sp),
-                      ),
-                      SizedBox(height: 16.h),
-                      _buildStatusBadge(),
-                      SizedBox(height: 20.h),
-                      CommonButton(
-                        label: 'Sign out',
-                        variant: CommonButtonVariant.soft,
-                        onPressed: () {
-                          unawaited(AppTelemetry.logEvent('sign_out'));
-                          context.read<HomeCubit>().signOut();
-                        },
-                      ),
-                    ],
-                  ),
+              const SavedScreen(),
+              AlertsScreen(
+                onUnreadCountChanged: (count) {
+                  if (mounted && count != _unreadAlertsCount) {
+                    setState(() => _unreadAlertsCount = count);
+                  }
+                },
+              ),
+              ProfileScreen(
+                userName: session.name,
+                userEmail: session.email,
+                onOpenSavedTab: () => _onSelectTab(1),
+                onOpenAlertsTab: () => _onSelectTab(2),
+                onSignOut: _onSignOutPressed,
+              ),
+            ],
+          ),
+          floatingActionButtonLocation:
+              FloatingActionButtonLocation.centerDocked,
+          floatingActionButton: FloatingActionButton(
+            onPressed: _onReportPressed,
+            tooltip: 'Report',
+            backgroundColor: ResColors.primary,
+            foregroundColor: ResColors.white,
+            elevation: 4,
+            shape: const CircleBorder(),
+            child: Icon(Icons.add, size: 28.r),
+          ),
+          bottomNavigationBar: BottomAppBar(
+            color: ResColors.white,
+            surfaceTintColor: Colors.transparent,
+            elevation: 8,
+            shape: const CircularNotchedRectangle(),
+            notchMargin: 8.r,
+            padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
+            child: Row(
+              children: [
+                _buildNavItem(
+                  index: 0,
+                  selectedIndex: selectedIndex,
+                  label: 'Explore',
+                  icon: Icons.explore_outlined,
+                  activeIcon: Icons.explore,
                 ),
-              ),
+                _buildNavItem(
+                  index: 1,
+                  selectedIndex: selectedIndex,
+                  label: 'Saved',
+                  icon: Icons.bookmark_border,
+                  activeIcon: Icons.bookmark,
+                ),
+                SizedBox(width: 56.r),
+                _buildNavItem(
+                  index: 2,
+                  selectedIndex: selectedIndex,
+                  label: 'Alerts',
+                  icon: Icons.notifications_none_outlined,
+                  activeIcon: Icons.notifications,
+                  showBadgeDot: _unreadAlertsCount > 0,
+                ),
+                _buildNavItem(
+                  index: 3,
+                  selectedIndex: selectedIndex,
+                  label: 'Profile',
+                  icon: Icons.person_outline,
+                  activeIcon: Icons.person,
+                ),
+              ],
             ),
           ),
-        },
-      ),
+        ),
+      },
     );
   }
 
-  Widget _buildStatusBadge() {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-      decoration: BoxDecoration(
-        color: ResColors.statusResolvedBg,
-        borderRadius: BorderRadius.circular(20.r),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7.w,
-            height: 7.h,
-            decoration: const BoxDecoration(
-              color: ResColors.statusResolvedAccent,
-              shape: BoxShape.circle,
-            ),
-          ),
-          SizedBox(width: 8.w),
-          Flexible(
-            child: Text(
-              'Resident portal active · Ready to report and track issues',
-              style: ResTextStyles.caption.copyWith(
-                fontSize: 13.sp,
-                color: ResColors.statusResolvedText,
-                fontWeight: FontWeight.w600,
+  String _initialsFor(String name) {
+    final parts = name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'CC';
+    if (parts.length == 1) {
+      return parts.first.substring(0, 1).toUpperCase();
+    }
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  Widget _buildNavItem({
+    required int index,
+    required int selectedIndex,
+    required String label,
+    required IconData icon,
+    required IconData activeIcon,
+    bool showBadgeDot = false,
+  }) {
+    final isSelected = index == selectedIndex;
+    final color = isSelected ? ResColors.navActive : ResColors.navInactive;
+
+    return Expanded(
+      child: InkWell(
+        onTap: () => _onSelectTab(index),
+        borderRadius: BorderRadius.circular(14.r),
+        child: Padding(
+          padding: EdgeInsets.symmetric(vertical: 2.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 3.h),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? ResColors.navActivePill
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(16.r),
+                ),
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Icon(
+                      isSelected ? activeIcon : icon,
+                      size: 21.r,
+                      color: color,
+                    ),
+                    if (showBadgeDot)
+                      Positioned(
+                        right: -1.r,
+                        top: -1.r,
+                        child: Container(
+                          width: 7.r,
+                          height: 7.r,
+                          decoration: const BoxDecoration(
+                            color: ResColors.statusReportedAccent,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
+              SizedBox(height: 2.h),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: ResTextStyles.caption.copyWith(
+                  fontSize: 11.sp,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: color,
+                  height: 1.1,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

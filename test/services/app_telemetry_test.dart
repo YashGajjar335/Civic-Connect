@@ -174,9 +174,11 @@ void main() {
 
         expect(backend.events, containsAll(['login_attempt', 'login_success']));
         expect(backend.userIds, contains('asha@example.com'));
-        expect(backend.screenViews, contains('home_screen'));
+        expect(backend.screenViews, contains('dashboard_screen'));
 
-        await tester.tap(find.text('Sign out'));
+        await tester.tap(find.text('Profile').last);
+        await tester.pumpAndSettle();
+        await tester.tap(find.byTooltip('Sign out'));
         await tester.pumpAndSettle();
 
         expect(backend.events, contains('sign_out'));

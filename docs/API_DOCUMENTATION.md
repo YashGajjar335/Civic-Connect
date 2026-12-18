@@ -46,10 +46,15 @@ All HTTP calls are routed through `ApiBaseHelper` (`lib/utils/api/api_base_helpe
 
 | Constant | Path | Status |
 |---|---|---|
-| `ApiConst.login` | `/auth/login` | **Wired in `LoginRepo` (awaiting real `BASE_URL`)** |
-| `ApiConst.register` | `/auth/register` | **Wired in `RegisterRepo` (awaiting real `BASE_URL`)** |
+| `ApiConst.login` | `/auth/login` | **Wired in `LoginRepo` (mock fallback active on placeholder `BASE_URL`)** |
+| `ApiConst.register` | `/auth/register` | **Wired in `RegisterRepo` (mock fallback active on placeholder `BASE_URL`)** |
+| `ApiConst.verifyOtp` | `/auth/verify-otp` | **Wired in `OtpVerificationRepo` (mock fallback active on placeholder `BASE_URL`)** |
+| `ApiConst.resendOtp` | `/auth/resend-otp` | **Wired in `OtpVerificationRepo` (mock fallback active on placeholder `BASE_URL`)** |
+| `ApiConst.forgotPassword` | `/auth/forgot-password` | **Wired in `LoginRepo` (mock fallback active on placeholder `BASE_URL`)** |
+| `ApiConst.resetPassword` | `/auth/reset-password` | **Wired in `ChangePasswordRepo` (mock fallback active on placeholder `BASE_URL`)** |
 | `ApiConst.refreshToken` | `/auth/refresh` | **Planned (Placeholder)** |
 | `ApiConst.profile` | `/user/profile` | **Planned (Placeholder)** |
+| `ApiConst.issues` | `/issues` | **Wired in `ExploreRepo` (`GET`) & `ReportRepo` (`POST`) (mock fallback active on placeholder `BASE_URL`)** |
 
 ## Platform Notes & Caveats
 

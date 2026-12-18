@@ -23,6 +23,7 @@
 | Responsive Sizing (`flutter_screenutil`) | `^5.9.3` (`393 x 852` iPhone 16 base) | `pubspec.yaml`, `lib/main.dart` |
 | Firebase (`firebase_core`, `firebase_analytics`, `firebase_crashlytics`) | `^5.3.0` / `^13.2.0` / `^6.2.0` (**Configured**) | `pubspec.yaml`, `lib/firebase_options.dart`, `lib/services/app_telemetry.dart` |
 | Session Analytics (`clarity_flutter`) | `^1.10.1` (**Configured**) | `pubspec.yaml`, `lib/main.dart` |
+| OTP UI & Timer Persistence (`pinput`, `shared_preferences`) | `^6.0.0` / `^2.5.6` (**Installed**) | `pubspec.yaml`, `lib/screens/non_auth/otp_verification/`, `lib/services/otp_timer_store.dart` |
 | Target Platforms Scaffolded | Android, iOS, Linux, macOS, Web, Windows | Project root directories, `.metadata` |
 
 ## Current Status Summary

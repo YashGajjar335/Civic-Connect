@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:civic_connect/services/mock_auth_store.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/api/api_const.dart';
 import 'package:civic_connect/utils/api/api_exceptions.dart';
@@ -51,19 +52,34 @@ class LoginSession extends Equatable {
   List<Object?> get props => [email, name, token];
 }
 
-/// Repository owning login operations for [LoginScreen].
+/// Repository owning login and forgot-password operations for [LoginScreen].
 class LoginRepo {
   final ApiBaseHelper _apiHelper;
+  final bool? _useMockOverride;
 
-  /// Creates a [LoginRepo] backed by [apiHelper].
-  LoginRepo(this._apiHelper);
+  /// Creates a [LoginRepo] backed by [_apiHelper].
+  LoginRepo(this._apiHelper, {bool? useMockAuth})
+    : _useMockOverride = useMockAuth;
 
-  /// Signs in with [email] and [password] via [ApiConst.login].
+  bool get _useMockAuth =>
+      _useMockOverride ??
+      (_apiHelper.client == null &&
+          _apiHelper.baseUrl == ApiConst.placeholderBaseUrl);
+
+  /// Signs in with [email] and [password] via prototype mock store or
+  /// [ApiConst.login].
   Future<LoginSession> login({
     required String email,
     required String password,
   }) async {
     final normalizedEmail = email.trim().toLowerCase();
+    if (_useMockAuth) {
+      return MockAuthStore.instance.login(
+        email: normalizedEmail,
+        password: password,
+      );
+    }
+
     final response = await _apiHelper.post(
       ApiConst.login,
       requiresAuth: false,
@@ -78,5 +94,21 @@ class LoginRepo {
     }
 
     return LoginSession.fromJson(data, fallbackEmail: normalizedEmail);
+  }
+
+  /// Sends a password-reset OTP for [email] via prototype mock store or
+  /// [ApiConst.forgotPassword].
+  Future<void> requestPasswordResetOtp({required String email}) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    if (_useMockAuth) {
+      MockAuthStore.instance.requestPasswordReset(email: normalizedEmail);
+      return;
+    }
+
+    await _apiHelper.post(
+      ApiConst.forgotPassword,
+      requiresAuth: false,
+      body: {'email': normalizedEmail},
+    );
   }
 }

@@ -3,11 +3,18 @@
 /// Configure [baseUrl] at build time using `--dart-define=BASE_URL=...` or
 /// update the default environment value once the backend URL is finalized.
 abstract final class ApiConst {
+  /// Default placeholder base URL used when `BASE_URL` is not configured.
+  static const String placeholderBaseUrl = 'https://api.example.com/v1';
+
   /// Base URL for backend API requests.
   static const String baseUrl = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: 'https://api.example.com/v1',
+    defaultValue: placeholderBaseUrl,
   );
+
+  /// Whether the app should use local/mock repository responses instead of
+  /// calling an unconfigured placeholder backend.
+  static bool get isMockEnvironment => baseUrl == placeholderBaseUrl;
 
   /// Default timeout for establishing connections and awaiting responses.
   static const Duration connectTimeout = Duration(seconds: 30);
@@ -34,9 +41,14 @@ abstract final class ApiConst {
     return headers;
   }
 
-  /// Placeholder endpoint paths to be populated as features are implemented.
+  /// Authentication & profile endpoint paths.
   static const String login = '/auth/login';
   static const String register = '/auth/register';
+  static const String verifyOtp = '/auth/verify-otp';
+  static const String resendOtp = '/auth/resend-otp';
+  static const String forgotPassword = '/auth/forgot-password';
+  static const String resetPassword = '/auth/reset-password';
   static const String refreshToken = '/auth/refresh';
   static const String profile = '/user/profile';
+  static const String issues = '/issues';
 }

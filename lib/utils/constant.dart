@@ -5,8 +5,8 @@ abstract final class AppConstants {
   /// Human-readable brand name.
   static const String appName = 'Civic Connect';
 
-  /// Default city label.
-  static const String defaultCity = 'Surat';
+  /// Default map city label.
+  static const String defaultCity = 'Ahmedabad';
 
   /// Base design dimensions (iPhone 16 logical resolution) for `flutter_screenutil`.
   static const Size designSize = Size(393, 852);
@@ -22,6 +22,15 @@ abstract final class AppConstants {
 
   /// Required digit count for resident Aadhaar verification.
   static const int aadhaarLength = 12;
+
+  /// Static prototype OTP used for Sign Up and Forgot Password verification.
+  static const String staticOtp = '123456';
+
+  /// Required OTP digit length.
+  static const int otpLength = 6;
+
+  /// Resend OTP countdown duration in seconds.
+  static const int otpResendSeconds = 30;
 
   /// Microsoft Clarity project identifier.
   static const String clarityProjectId = 'zuxwndxqvz';

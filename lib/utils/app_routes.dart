@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:civic_connect/screens/auth/home/bloc/home_cubit.dart';
 import 'package:civic_connect/screens/auth/home/home.dart';
 import 'package:civic_connect/screens/auth/home/repo/home_repo.dart';
+import 'package:civic_connect/screens/auth/report/report.dart';
+import 'package:civic_connect/screens/auth/report/repo/report_repo.dart';
 import 'package:civic_connect/screens/non_auth/login/bloc/login_cubit.dart';
 import 'package:civic_connect/screens/non_auth/login/login.dart';
 import 'package:civic_connect/screens/non_auth/login/repo/login_repo.dart';
@@ -20,8 +22,11 @@ abstract final class AppRoutes {
   /// Non-authenticated registration route.
   static const String register = '/register';
 
-  /// Authenticated home route.
+  /// Authenticated dashboard route.
   static const String home = '/home';
+
+  /// Report issue screen launched from the dashboard's central FAB.
+  static const String report = '/report';
 
   /// Builds routes injecting screen-specific repositories and Cubits.
   static Route<dynamic> onGenerateRoute(
@@ -40,12 +45,17 @@ abstract final class AppRoutes {
             child: const HomeScreen(),
           ),
         );
+      case report:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => ReportScreen(repo: ReportRepo(helper)),
+        );
       case register:
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => BlocProvider(
             create: (_) => RegisterCubit(RegisterRepo(helper)),
-            child: const RegisterScreen(),
+            child: RegisterScreen(apiHelper: helper),
           ),
         );
       case login:
@@ -54,7 +64,7 @@ abstract final class AppRoutes {
           settings: settings,
           builder: (_) => BlocProvider(
             create: (_) => LoginCubit(LoginRepo(helper)),
-            child: const LoginScreen(),
+            child: LoginScreen(apiHelper: helper),
           ),
         );
     }

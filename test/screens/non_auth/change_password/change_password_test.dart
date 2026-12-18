@@ -1,0 +1,87 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:civic_connect/res/res_text_styles.dart';
+import 'package:civic_connect/screens/non_auth/change_password/change_password_sheet.dart';
+import 'package:civic_connect/services/mock_auth_store.dart';
+import 'package:civic_connect/utils/api/api_base_helper.dart';
+import 'package:civic_connect/utils/constant.dart';
+
+void main() {
+  setUp(() {
+    MockAuthStore.instance.reset();
+  });
+
+  testWidgets(
+    'ChangePasswordSheet validates passwords and returns true on success',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(393, 852));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      bool? sheetResult;
+
+      await tester.pumpWidget(
+        ScreenUtilInit(
+          key: UniqueKey(),
+          designSize: AppConstants.designSize,
+          minTextAdapt: true,
+          fontSizeResolver: FontSizeResolvers.radius,
+          builder: (_, _) => MaterialApp(
+            theme: AppTheme.light,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      sheetResult = await showChangePasswordSheet(
+                        context: context,
+                        email: 'asha@example.com',
+                        otp: '123456',
+                        apiHelper: ApiBaseHelper(),
+                      );
+                    },
+                    child: const Text('Open reset sheet'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open reset sheet'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChangePasswordSheet), findsOneWidget);
+      expect(find.text('Set a new password'), findsOneWidget);
+
+      await tester.tap(find.text('Update password'));
+      await tester.pump();
+      expect(find.text('Password is required.'), findsOneWidget);
+      expect(find.text('Confirm password is required.'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Enter new password'),
+        'NewPass@123',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Re-enter new password'),
+        'Mismatch@123',
+      );
+      await tester.tap(find.text('Update password'));
+      await tester.pump();
+      expect(find.text('Passwords do not match.'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Re-enter new password'),
+        'NewPass@123',
+      );
+      await tester.tap(find.text('Update password'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChangePasswordSheet), findsNothing);
+      expect(sheetResult, isTrue);
+    },
+  );
+}

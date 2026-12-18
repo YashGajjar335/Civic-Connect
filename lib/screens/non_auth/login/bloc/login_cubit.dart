@@ -48,4 +48,43 @@ class LoginCubit extends Cubit<LoginState> {
       }
     }
   }
+
+  /// Requests a password-reset OTP for [email] via [LoginRepo].
+  Future<void> requestPasswordReset({required String email}) async {
+    emit(const ForgotPasswordLoading());
+    final normalizedEmail = email.trim().toLowerCase();
+    try {
+      await _repo.requestPasswordResetOtp(email: normalizedEmail);
+      if (!isClosed) {
+        emit(ForgotPasswordOtpSent(normalizedEmail));
+      }
+    } on ApiException catch (e, stackTrace) {
+      unawaited(
+        AppTelemetry.recordError(
+          e,
+          stackTrace,
+          reason:
+              'Forgot password API exception (${e.statusCode ?? 'unknown'})',
+        ),
+      );
+      if (!isClosed) {
+        emit(ForgotPasswordFailure(e.message));
+      }
+    } catch (error, stackTrace) {
+      unawaited(
+        AppTelemetry.recordError(
+          error,
+          stackTrace,
+          reason: 'Unexpected forgot-password error',
+        ),
+      );
+      if (!isClosed) {
+        emit(
+          const ForgotPasswordFailure(
+            'Unable to send reset code right now. Please try again.',
+          ),
+        );
+      }
+    }
+  }
 }

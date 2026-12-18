@@ -1,0 +1,268 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:permission_handler/permission_handler.dart' as ph;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:civic_connect/res/res_text_styles.dart';
+import 'package:civic_connect/screens/auth/explore/explore.dart';
+import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
+import 'package:civic_connect/screens/auth/explore/repo/explore_repo.dart';
+import 'package:civic_connect/screens/auth/explore/widgets/explore_issue_card.dart';
+import 'package:civic_connect/services/app_permission_service.dart';
+import 'package:civic_connect/services/explore_location_service.dart';
+import 'package:civic_connect/services/local_session_store.dart';
+import 'package:civic_connect/utils/api/api_base_helper.dart';
+import 'package:civic_connect/utils/constant.dart';
+import 'package:civic_connect/widget/view/common_permission_dialog.dart';
+
+class _StubLocationService implements LocationService {
+  LocationLookupResult result;
+  int getLocationCalls = 0;
+
+  _StubLocationService(this.result);
+
+  @override
+  Future<LocationLookupResult> getCurrentLocation({
+    bool requestPermission = true,
+  }) async {
+    getLocationCalls++;
+    return result;
+  }
+
+  @override
+  Future<bool> openAppSettings() async => true;
+
+  @override
+  Future<bool> openLocationSettings() async => true;
+}
+
+class _StubPermissionGateway implements PermissionGateway {
+  AppPermissionStatus status = AppPermissionStatus.permanentlyDenied;
+  int openSettingsCalls = 0;
+
+  @override
+  Future<AppPermissionStatus> checkStatus(ph.Permission permission) async =>
+      status;
+
+  @override
+  Future<AppPermissionStatus> request(ph.Permission permission) async => status;
+
+  @override
+  Future<bool> openAppSettings() async {
+    openSettingsCalls++;
+    return true;
+  }
+}
+
+Widget _buildExploreTestApp({
+  required _StubLocationService locationService,
+  required AppPermissionService permissionService,
+  required ExploreRepo repo,
+  String? userEmail,
+}) {
+  return ScreenUtilInit(
+    key: UniqueKey(),
+    designSize: AppConstants.designSize,
+    minTextAdapt: true,
+    fontSizeResolver: FontSizeResolvers.radius,
+    builder: (_, _) => MaterialApp(
+      theme: AppTheme.light,
+      home: ExploreScreen(
+        userInitials: 'OP',
+        userEmail: userEmail,
+        repo: repo,
+        locationService: locationService,
+        permissionService: permissionService,
+        mapLayerBuilder: (_, style, showLabels) => ColoredBox(
+          key: ValueKey('stub-map-${style.name}-$showLabels'),
+          color: style == ExploreMapLayerStyle.night
+              ? const Color(0xFF282F36)
+              : const Color(0xFFEDF1F4),
+        ),
+      ),
+    ),
+  );
+}
+
+void main() {
+  late ExploreRepo repo;
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await LocalSessionStore.instance.resetForTesting();
+    repo = ExploreRepo(
+      ApiBaseHelper(),
+      useMockData: true,
+      enableOnlineGeocoding: false,
+      clock: () => DateTime(2026, 12, 18, 12, 0),
+    );
+  });
+
+  testWidgets(
+    'ExploreScreen syncs category chips, marker taps, horizontal card swipes, layers, filters, search, and detail view',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(393, 852));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final locationService = _StubLocationService(
+        const LocationLookupResult(
+          status: LocationAccessStatus.granted,
+          latitude: 23.0365,
+          longitude: 72.5611,
+        ),
+      );
+      final permissionGateway = _StubPermissionGateway()
+        ..status = AppPermissionStatus.granted;
+
+      await tester.pumpWidget(
+        _buildExploreTestApp(
+          locationService: locationService,
+          permissionService: AppPermissionService(gateway: permissionGateway),
+          repo: repo,
+          userEmail: 'om@example.com',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Top app bar & visible categories
+      expect(find.text('Current location'), findsOneWidget);
+      expect(find.text('Search issues or places'), findsOneWidget);
+      expect(find.text('OP'), findsOneWidget);
+      expect(find.text('All issues'), findsOneWidget);
+      expect(find.text('Potholes'), findsOneWidget);
+      expect(find.text('Garbage'), findsOneWidget);
+
+      // Scroll horizontal category strip to inspect remaining categories
+      await tester.drag(find.byType(ListView).first, const Offset(-260, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Water Leakage'), findsOneWidget);
+      expect(find.text('Street Lights'), findsOneWidget);
+      expect(find.text('Lighting'), findsOneWidget);
+
+      await tester.drag(find.byType(ListView).first, const Offset(260, 0));
+      await tester.pumpAndSettle();
+
+      // Horizontal issue carousel card & OpenFreeMap attribution
+      expect(find.textContaining('OpenFreeMap'), findsOneWidget);
+      expect(find.byType(PageView), findsOneWidget);
+      expect(find.byType(ExploreIssueCard), findsAtLeastNWidgets(1));
+
+      // Filter by Garbage chip -> synchronizes markers & cards
+      await tester.tap(find.text('Garbage'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Overflowing garbage bin near crossroads'),
+        findsOneWidget,
+      );
+
+      // Tap marker for Maninagar garbage report -> synchronizes carousel card
+      await tester.tap(find.byKey(const ValueKey('issue-marker-ahm-107')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Dumped construction rubble on footpath'),
+        findsOneWidget,
+      );
+
+      // Open issue detail sheet
+      await tester.tap(
+        find.text('Dumped construction rubble on footpath').first,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Dumped construction rubble on footpath'), findsWidgets);
+      await tester.tap(find.byIcon(Icons.arrow_back));
+      await tester.pumpAndSettle();
+
+      // Open Map layers sheet -> switch to Night and toggle labels
+      await tester.tap(find.byTooltip('Map layers'));
+      await tester.pumpAndSettle();
+      expect(find.text('Map layers'), findsOneWidget);
+      await tester.tap(find.text('Night'));
+      await tester.tap(find.byType(Switch).first);
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('stub-map-night-false')), findsOneWidget);
+
+      // Open Filter & Sort sheet and reset back to All issues
+      await tester.tap(find.byTooltip('Filter and sort'));
+      await tester.pumpAndSettle();
+      expect(find.text('Filter and sort'), findsOneWidget);
+      await tester.tap(find.text('Reset'));
+      await tester.tap(find.text('Show issues'));
+      await tester.pumpAndSettle();
+
+      // Search & switch location to Satellite, Ahmedabad -> persisted locally
+      await tester.tap(find.text('Search issues or places'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Satellite, Ahmedabad'));
+      await tester.tap(find.text('Satellite, Ahmedabad'));
+      await tester.pumpAndSettle();
+      expect(find.text('Satellite, Ahmedabad'), findsOneWidget);
+
+      final saved = await LocalSessionStore.instance.getExploreLocation(
+        userEmail: 'om@example.com',
+      );
+      expect(saved?.name, 'Satellite, Ahmedabad');
+    },
+  );
+
+  testWidgets(
+    'ExploreScreen requires user location over Ahmedabad map when GPS denied and resumes on Settings grant',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(393, 852));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final locationService = _StubLocationService(
+        const LocationLookupResult(
+          status: LocationAccessStatus.deniedForever,
+          message: 'Location permission is disabled.',
+        ),
+      );
+      final permissionGateway = _StubPermissionGateway()
+        ..status = AppPermissionStatus.permanentlyDenied;
+
+      await tester.pumpWidget(
+        _buildExploreTestApp(
+          locationService: locationService,
+          permissionService: AppPermissionService(gateway: permissionGateway),
+          repo: repo,
+          userEmail: 'om@example.com',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // No pre-selected default location; user sees Set your location prompt
+      expect(find.text('Set your location'), findsOneWidget);
+      expect(
+        find.text('Choose your location to view nearby issues'),
+        findsOneWidget,
+      );
+      expect(find.text('Settings'), findsOneWidget);
+
+      // Tapping Settings opens universal CommonPermissionDialog
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      expect(find.byType(CommonPermissionDialog), findsOneWidget);
+      expect(find.text('Location Permission Required'), findsOneWidget);
+
+      await tester.tap(find.text('Open Settings'));
+      await tester.pump();
+      expect(permissionGateway.openSettingsCalls, 1);
+
+      // Simulate returning from Settings with location now granted
+      permissionGateway.status = AppPermissionStatus.granted;
+      locationService.result = const LocationLookupResult(
+        status: LocationAccessStatus.granted,
+        latitude: 23.0387,
+        longitude: 72.5293,
+      );
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(CommonPermissionDialog), findsNothing);
+      expect(find.text('Current location'), findsOneWidget);
+      expect(find.byType(ExploreIssueCard), findsAtLeastNWidgets(1));
+    },
+  );
+}

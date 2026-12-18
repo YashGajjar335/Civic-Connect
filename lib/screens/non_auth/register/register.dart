@@ -8,9 +8,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 import 'package:civic_connect/res/res_fonts.dart';
 import 'package:civic_connect/res/res_text_styles.dart';
+import 'package:civic_connect/screens/non_auth/login/repo/login_repo.dart';
+import 'package:civic_connect/screens/non_auth/otp_verification/otp_verification_sheet.dart';
+import 'package:civic_connect/screens/non_auth/otp_verification/repo/otp_verification_repo.dart';
 import 'package:civic_connect/screens/non_auth/register/bloc/register_cubit.dart';
 import 'package:civic_connect/screens/non_auth/register/bloc/register_state.dart';
 import 'package:civic_connect/services/app_telemetry.dart';
+import 'package:civic_connect/services/local_session_store.dart';
+import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/app_routes.dart';
 import 'package:civic_connect/utils/constant.dart';
 import 'package:civic_connect/utils/validators/validator.dart';
@@ -21,17 +26,22 @@ import 'package:civic_connect/widget/view/common_textfield.dart';
 
 /// Non-authenticated sign-up screen for Civic Connect.
 class RegisterScreen extends StatelessWidget {
+  /// Optional API helper forwarded to the OTP verification bottom sheet.
+  final ApiBaseHelper? apiHelper;
+
   /// Creates a [RegisterScreen].
-  const RegisterScreen({super.key});
+  const RegisterScreen({super.key, this.apiHelper});
 
   @override
   Widget build(BuildContext context) {
-    return const AuthSplitLayout(child: _RegisterFormBody());
+    return AuthSplitLayout(child: _RegisterFormBody(apiHelper: apiHelper));
   }
 }
 
 class _RegisterFormBody extends StatefulWidget {
-  const _RegisterFormBody();
+  final ApiBaseHelper? apiHelper;
+
+  const _RegisterFormBody({this.apiHelper});
 
   @override
   State<_RegisterFormBody> createState() => _RegisterFormBodyState();
@@ -77,6 +87,25 @@ class _RegisterFormBodyState extends State<_RegisterFormBody> {
     super.dispose();
   }
 
+  Future<void> _openSignUpOtpSheet(LoginSession pendingSession) async {
+    final otpResult = await showOtpVerificationSheet(
+      context: context,
+      email: pendingSession.email,
+      purpose: OtpPurpose.signUp,
+      pendingSession: pendingSession,
+      apiHelper: widget.apiHelper,
+    );
+    if (!mounted || otpResult == null) return;
+    final verifiedSession = otpResult.session ?? pendingSession;
+    unawaited(LocalSessionStore.instance.saveSession(verifiedSession));
+    unawaited(AppTelemetry.setUserId(verifiedSession.email));
+    await Navigator.of(context).pushNamedAndRemoveUntil(
+      AppRoutes.home,
+      (_) => false,
+      arguments: verifiedSession,
+    );
+  }
+
   void _onCreateAccountPressed() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
@@ -105,18 +134,13 @@ class _RegisterFormBodyState extends State<_RegisterFormBody> {
             ..showSnackBar(SnackBar(content: Text(state.message)));
         } else if (state is RegisterSuccess) {
           _aadhaarController.clear();
-          unawaited(AppTelemetry.setUserId(state.session.email));
           unawaited(
             AppTelemetry.logEvent(
-              'sign_up_success',
+              'sign_up_submitted',
               parameters: {'method': 'email'},
             ),
           );
-          Navigator.of(context).pushNamedAndRemoveUntil(
-            AppRoutes.home,
-            (_) => false,
-            arguments: state.session,
-          );
+          unawaited(_openSignUpOtpSheet(state.session));
         }
       },
       builder: (context, state) {

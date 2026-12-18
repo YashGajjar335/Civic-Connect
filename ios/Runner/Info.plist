@@ -66,5 +66,11 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Civic Connect uses your location to show nearby civic issues on the map and center around your neighborhood.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Civic Connect uses your camera so you can attach a photo of a civic issue when submitting a report.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Civic Connect accesses your photo library if you choose existing evidence photos for an issue report.</string>
 </dict>
 </plist>

@@ -16,6 +16,7 @@ abstract final class Validator {
     r"""[!@#$%^&*(),.?":{}|<>_\-\\/\[\]=+;~'`]""",
   );
   static final RegExp _aadhaarRegex = RegExp(r'^\d{12}$');
+  static final RegExp _digitsOnlyRegex = RegExp(r'^\d+$');
   static final RegExp _nameRegex = RegExp(r"^[a-zA-Z\s'-]+$");
   static final RegExp _integerRegex = RegExp(r'^-?\d+$');
   static final RegExp _decimalRegex = RegExp(r'^-?\d+(\.\d+)?$');
@@ -164,6 +165,21 @@ abstract final class Validator {
     }
     if (!_aadhaarRegex.hasMatch(digits)) {
       return 'Aadhaar number must be 12 digits.';
+    }
+    return null;
+  }
+
+  /// Validates a numeric one-time passcode (OTP) of [length] digits.
+  static String? isOtp(String? value, {int length = 6}) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return 'OTP is required.';
+    }
+    if (!_digitsOnlyRegex.hasMatch(trimmed)) {
+      return 'OTP must contain digits only.';
+    }
+    if (trimmed.length != length) {
+      return 'OTP must be $length digits.';
     }
     return null;
   }

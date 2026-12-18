@@ -20,6 +20,14 @@ class HomeCubit extends Cubit<HomeState> {
     }
   }
 
+  /// Switches the active dashboard navigation tab to [index].
+  void selectTab(int index) {
+    final current = state;
+    if (current is HomeLoaded && !isClosed && current.selectedIndex != index) {
+      emit(current.copyWith(selectedIndex: index));
+    }
+  }
+
   /// Signs out and returns to the login route.
   void signOut() {
     if (!isClosed) {
