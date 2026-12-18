@@ -126,13 +126,18 @@ class ExploreRepo {
         queryParameters: {
           'lat': latitude.toStringAsFixed(6),
           'lng': longitude.toStringAsFixed(6),
+          'limit': '100',
         },
-        requiresAuth: false,
+        // Sent with the session token when signed in so the server can mark
+        // which issues the resident follows and supports.
+        requiresAuth: true,
       );
-      final data = response.data;
-      final items = data is Map<String, dynamic>
-          ? (data['issues'] as List<dynamic>? ?? const [])
-          : (data is List<dynamic> ? data : const []);
+      final data = ApiConst.authData(response.data);
+      final items = data['issues'] is List<dynamic>
+          ? data['issues'] as List<dynamic>
+          : (response.data is List<dynamic>
+                ? response.data as List<dynamic>
+                : const []);
       rawIssues = items
           .whereType<Map<String, dynamic>>()
           .map(ExploreIssue.fromJson)
@@ -223,6 +228,13 @@ class ExploreRepo {
   /// Toggles bookmark status for [issue] and persists it for the session.
   Future<ExploreIssue> toggleBookmark(ExploreIssue issue) async {
     final nextSaved = !issue.isSaved;
+    if (!_useMockData) {
+      final response = nextSaved
+          ? await _apiHelper.post(ApiConst.issueFollow(issue.id))
+          : await _apiHelper.delete(ApiConst.issueFollow(issue.id));
+      return _mergeServerFlags(issue, response.data) ??
+          issue.copyWith(isSaved: nextSaved);
+    }
     _localOverrides[issue.id] = (
       isSaved: nextSaved,
       isSupported: issue.isSupported,
@@ -237,6 +249,16 @@ class ExploreRepo {
     final nextCount = nextSupported
         ? issue.supporterCount + 1
         : (issue.supporterCount > 0 ? issue.supporterCount - 1 : 0);
+    if (!_useMockData) {
+      final response = nextSupported
+          ? await _apiHelper.post(ApiConst.issueSupport(issue.id))
+          : await _apiHelper.delete(ApiConst.issueSupport(issue.id));
+      return _mergeServerFlags(issue, response.data) ??
+          issue.copyWith(
+            isSupported: nextSupported,
+            supporterCount: nextCount,
+          );
+    }
     _localOverrides[issue.id] = (
       isSaved: issue.isSaved,
       isSupported: nextSupported,
@@ -245,6 +267,20 @@ class ExploreRepo {
     return issue.copyWith(
       isSupported: nextSupported,
       supporterCount: nextCount,
+    );
+  }
+
+  /// Applies the server's saved/supported flags and supporter count from a
+  /// `{ issue: {...} }` response, keeping the locally computed distance.
+  ExploreIssue? _mergeServerFlags(ExploreIssue issue, dynamic body) {
+    final data = ApiConst.authData(body);
+    final raw = data['issue'];
+    if (raw is! Map<String, dynamic>) return null;
+    final fresh = ExploreIssue.fromJson(raw);
+    return issue.copyWith(
+      isSaved: fresh.isSaved,
+      isSupported: fresh.isSupported,
+      supporterCount: fresh.supporterCount,
     );
   }
 

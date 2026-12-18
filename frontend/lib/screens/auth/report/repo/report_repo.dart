@@ -1,3 +1,5 @@
+import 'package:image_picker/image_picker.dart' show XFile;
+
 import 'package:civic_connect/screens/auth/report/models/report_models.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/api/api_const.dart';
@@ -40,6 +42,7 @@ class ReportRepo {
       );
     }
 
+    final imageUrl = await _uploadPhoto(photo);
     final response = await _apiHelper.post(
       ApiConst.issues,
       body: {
@@ -49,15 +52,12 @@ class ReportRepo {
         'latitude': location.latitude,
         'longitude': location.longitude,
         'locationLabel': location.label,
-        'photoPath': photo.path,
-        'photoName': photo.name,
+        'imageUrl': ?imageUrl,
       },
     );
 
-    final data = response.data;
-    final code = data is Map<String, dynamic>
-        ? (data['code']?.toString() ?? 'CC-NEW')
-        : 'CC-NEW';
+    final data = ApiConst.authData(response.data);
+    final code = data['code']?.toString() ?? 'CC-NEW';
 
     return SubmittedIssueReport(
       code: code,
@@ -67,5 +67,24 @@ class ReportRepo {
       location: location,
       photo: photo,
     );
+  }
+
+  /// Uploads [photo] and returns the hosted image URL, or `null` when the
+  /// captured file can no longer be read from the device.
+  Future<String?> _uploadPhoto(CapturedIssuePhoto photo) async {
+    final List<int> bytes;
+    try {
+      bytes = await XFile(photo.path).readAsBytes();
+    } catch (_) {
+      return null;
+    }
+    final response = await _apiHelper.uploadFile(
+      ApiConst.uploads,
+      fieldName: 'photo',
+      bytes: bytes,
+      filename: photo.name,
+    );
+    final url = ApiConst.authData(response.data)['imageUrl'];
+    return url is String && url.isNotEmpty ? url : null;
   }
 }

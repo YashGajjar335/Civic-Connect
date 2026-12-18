@@ -55,4 +55,22 @@ abstract final class ApiConst {
   }
 
   static const String issues = '/issues';
+
+  /// Issue sub-resources. [id] is the issue id or public code (`CC-1001`).
+  static String issueSupport(String id) => '/issues/${Uri.encodeComponent(id)}/support';
+  static String issueFollow(String id) => '/issues/${Uri.encodeComponent(id)}/follow';
+
+  /// Photo upload (`multipart/form-data`, field `photo`).
+  static const String uploads = '/uploads';
+
+  /// Signed-in resident's own data.
+  static const String myIssues = '/users/me/issues';
+  static const String followedIssues = '/users/me/followed-issues';
+
+  /// Saved alert places and the alert inbox.
+  static const String alertPlaces = '/alert-places';
+  static String alertPlace(String id) => '/alert-places/${Uri.encodeComponent(id)}';
+  static const String alerts = '/alerts';
+  static const String alertsReadAll = '/alerts/read-all';
+  static String alertRead(String id) => '/alerts/${Uri.encodeComponent(id)}/read';
 }

@@ -44,8 +44,16 @@ The app stores credentials in platform secure storage, with a memory-only
 fallback, and checks `GET /api/auth/me` before restoring a login.
 JWTs expire after seven days by default. Each account keeps up to ten sessions.
 
+### Demo data and API reference
+
+Run `npm run db` in `backend/` if MongoDB is not installed (it starts one on
+`127.0.0.1:27017`), then `npm run seed` to load demo users, issues, alert
+places and alerts. Demo logins and every endpoint are listed in
+[backend/API.md](backend/API.md). Uploaded photos are stored in `backend/uploads/`.
+
 ### Tests
 
+Run `npm run test:api` in `backend/` for the issues, alerts and uploads suite (it seeds the demo data first).
 Run `npm test` in `backend/` for the API integration suite. After installing
 Flutter dependencies, run `npm run test:flutter` in the same directory with
 Flutter on PATH to exercise Flutter repositories against the actual API.

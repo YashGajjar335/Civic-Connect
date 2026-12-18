@@ -74,7 +74,11 @@ enum IssueCategory {
       'streetlights' => IssueCategory.streetLights,
       'lighting' || 'lightning' || 'power' => IssueCategory.lighting,
       'drainage' || 'drain' => IssueCategory.drainage,
-      'notice' || 'notices' => IssueCategory.notice,
+      'notice' ||
+      'notices' ||
+      'tree' ||
+      'plant_tree_issues' ||
+      'other' => IssueCategory.notice,
       _ => IssueCategory.potholes,
     };
   }
@@ -348,6 +352,23 @@ class ExploreIssue extends Equatable {
     final parsedDate = reportedRaw != null
         ? DateTime.tryParse(reportedRaw) ?? DateTime.now()
         : DateTime.now();
+    final historyRaw = json['history'];
+    final history = historyRaw is List
+        ? historyRaw
+              .whereType<Map<String, dynamic>>()
+              .map(
+                (entry) => IssueHistoryEntry(
+                  title: entry['title']?.toString() ?? '',
+                  description: entry['description']?.toString() ?? '',
+                  timeLabel: relativeTime(
+                    DateTime.tryParse(entry['at']?.toString() ?? '') ??
+                        parsedDate,
+                  ),
+                  isCurrent: entry['isCurrent'] == true,
+                ),
+              )
+              .toList()
+        : const <IssueHistoryEntry>[];
 
     return ExploreIssue(
       id: json['id']?.toString() ?? '',
@@ -364,6 +385,8 @@ class ExploreIssue extends Equatable {
       isSupported: json['isSupported'] == true,
       isSaved: json['isSaved'] == true,
       imageUrl: json['imageUrl']?.toString(),
+      history: history,
+      distanceMeters: (json['distanceMeters'] as num?)?.toDouble() ?? 0,
     );
   }
 
@@ -385,8 +408,12 @@ class ExploreIssue extends Equatable {
   }
 
   /// Formats [reportedAt] relative to [now] (e.g. `2 hr ago`, `Yesterday`).
-  String formattedReportedTime({DateTime? now}) {
-    final diff = (now ?? DateTime.now()).difference(reportedAt);
+  String formattedReportedTime({DateTime? now}) =>
+      relativeTime(reportedAt, now: now);
+
+  /// Formats [when] relative to [now] (e.g. `5 min ago`, `Yesterday`).
+  static String relativeTime(DateTime when, {DateTime? now}) {
+    final diff = (now ?? DateTime.now()).difference(when);
     if (diff.inMinutes < 1) return 'Just now';
     if (diff.inHours < 1) return '${diff.inMinutes} min ago';
     if (diff.inHours < 24) {

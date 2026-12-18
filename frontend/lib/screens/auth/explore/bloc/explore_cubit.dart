@@ -308,8 +308,8 @@ class ExploreCubit extends Cubit<ExploreState> {
         .firstOrNull;
     if (existing == null) return;
 
-    final updated = await _repo.toggleBookmark(existing);
-    if (isClosed) return;
+    final updated = await _guardedToggle(() => _repo.toggleBookmark(existing));
+    if (isClosed || updated == null) return;
     _replaceIssue(updated);
   }
 
@@ -320,9 +320,28 @@ class ExploreCubit extends Cubit<ExploreState> {
         .firstOrNull;
     if (existing == null) return;
 
-    final updated = await _repo.toggleSupport(existing);
-    if (isClosed) return;
+    final updated = await _guardedToggle(() => _repo.toggleSupport(existing));
+    if (isClosed || updated == null) return;
     _replaceIssue(updated);
+  }
+
+  /// Runs a follow/support request. A failed request (offline, expired
+  /// session) leaves the issue unchanged instead of crashing the screen.
+  Future<ExploreIssue?> _guardedToggle(
+    Future<ExploreIssue> Function() action,
+  ) async {
+    try {
+      return await action();
+    } on ApiException catch (e, stackTrace) {
+      unawaited(
+        AppTelemetry.recordError(
+          e,
+          stackTrace,
+          reason: 'Explore toggle failed (${e.statusCode ?? 'unknown'})',
+        ),
+      );
+      return null;
+    }
   }
 
   /// Updates OpenFreeMap style, label visibility, and alert radius ring.

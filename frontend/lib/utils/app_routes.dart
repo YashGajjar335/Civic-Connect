@@ -57,14 +57,14 @@ abstract final class AppRoutes {
           settings: settings,
           builder: (_) => BlocProvider(
             create: (_) => HomeCubit(HomeRepo(helper))..initialize(session),
-            child: const HomeScreen(),
+            child: HomeScreen(apiHelper: helper),
           ),
         );
       case report:
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) =>
-              ReportScreen(repo: ReportRepo(apiHelper ?? ApiBaseHelper())),
+              ReportScreen(repo: ReportRepo(helper)),
         );
       case register:
         return MaterialPageRoute<void>(

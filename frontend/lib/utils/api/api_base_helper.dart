@@ -136,6 +136,70 @@ class ApiBaseHelper {
     );
   }
 
+  /// Uploads a single file as `multipart/form-data` using HTTP POST.
+  ///
+  /// The file is sent under [fieldName]. Extra text parts can go in [fields].
+  Future<ApiResponse<dynamic>> uploadFile(
+    String endpoint, {
+    required String fieldName,
+    required List<int> bytes,
+    required String filename,
+    Map<String, String>? fields,
+    Map<String, String>? headers,
+    bool requiresAuth = true,
+  }) async {
+    final ownsClient = client == null;
+    final httpClient = client ?? http.Client();
+    try {
+      final token = requiresAuth ? await tokenProvider?.call() : null;
+      final request = http.MultipartRequest('POST', buildUri(endpoint))
+        ..headers[ApiConst.headerAccept] = 'application/json'
+        ..files.add(
+          http.MultipartFile.fromBytes(fieldName, bytes, filename: filename),
+        );
+      if (headers != null) {
+        request.headers.addAll(headers);
+      }
+      if (token != null && token.isNotEmpty) {
+        request.headers[ApiConst.headerAuthorization] =
+            '${ApiConst.bearerPrefix}$token';
+      }
+      if (fields != null) {
+        request.fields.addAll(fields);
+      }
+
+      final streamed = await httpClient.send(request).timeout(timeout);
+      final response = await http.Response.fromStream(streamed);
+      return _handleResponse(
+        statusCode: response.statusCode,
+        rawBody: response.body,
+        headers: response.headers,
+      );
+    } on ApiException {
+      rethrow;
+    } on TimeoutException catch (e) {
+      throw RequestTimeoutException(details: e);
+    } on http.ClientException catch (e) {
+      throw NetworkException(
+        message: e.message.isNotEmpty
+            ? e.message
+            : 'No internet connection. Please check your network.',
+        details: e,
+      );
+    } on FormatException catch (e) {
+      throw FormatApiException(details: e);
+    } catch (e) {
+      throw UnknownApiException(
+        message: 'Unexpected error while communicating with server.',
+        details: e,
+      );
+    } finally {
+      if (ownsClient) {
+        httpClient.close();
+      }
+    }
+  }
+
   /// Resolves [endpoint] against [baseUrl] and appends [queryParameters].
   Uri buildUri(String endpoint, [Map<String, dynamic>? queryParameters]) {
     final resolved =

@@ -25,8 +25,19 @@ class SavedScreen extends StatefulWidget {
   /// Optional prebuilt repository for testing.
   final SavedRepo? repo;
 
+  /// API helper used when [repo] is not supplied.
+  final ApiBaseHelper? apiHelper;
+
+  /// Whether this tab is currently visible. Reloads data when it turns true.
+  final bool isActive;
+
   /// Creates a [SavedScreen].
-  const SavedScreen({super.key, this.repo});
+  const SavedScreen({
+    super.key,
+    this.repo,
+    this.apiHelper,
+    this.isActive = false,
+  });
 
   @override
   State<SavedScreen> createState() => _SavedScreenState();
@@ -34,12 +45,23 @@ class SavedScreen extends StatefulWidget {
 
 class _SavedScreenState extends State<SavedScreen> {
   late final SavedCubit _cubit;
+  StreamSubscription<String?>? _errorSub;
 
   @override
   void initState() {
     super.initState();
-    _cubit = SavedCubit(widget.repo ?? SavedRepo(ApiBaseHelper()))
-      ..initialize();
+    _cubit = SavedCubit(
+      widget.repo ?? SavedRepo(widget.apiHelper ?? ApiBaseHelper()),
+    )..initialize();
+    _errorSub = _cubit.stream
+        .map((state) => state.errorMessage)
+        .distinct()
+        .listen((message) {
+          if (message == null || !mounted) return;
+          ScaffoldMessenger.of(context)
+            ..hideCurrentSnackBar()
+            ..showSnackBar(SnackBar(content: Text(message)));
+        });
     unawaited(
       AppTelemetry.logScreenView(
         screenName: 'saved_screen',
@@ -49,7 +71,16 @@ class _SavedScreenState extends State<SavedScreen> {
   }
 
   @override
+  void didUpdateWidget(covariant SavedScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      unawaited(_cubit.refresh());
+    }
+  }
+
+  @override
   void dispose() {
+    unawaited(_errorSub?.cancel());
     _cubit.close();
     super.dispose();
   }

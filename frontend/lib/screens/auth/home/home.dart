@@ -14,14 +14,19 @@ import 'package:civic_connect/screens/auth/profile/profile.dart';
 import 'package:civic_connect/screens/auth/saved/saved.dart';
 import 'package:civic_connect/services/app_telemetry.dart';
 import 'package:civic_connect/services/auth_session.dart';
+import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/app_routes.dart';
 import 'package:civic_connect/widget/ui/common_loader.dart';
 
 /// Authenticated dashboard shell hosting Explore, Saved, Alerts, Profile,
 /// and the central Report action.
 class HomeScreen extends StatefulWidget {
+  /// API helper handed to every dashboard tab. Defaults to mock data when
+  /// omitted.
+  final ApiBaseHelper? apiHelper;
+
   /// Creates a [HomeScreen].
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.apiHelper});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -36,6 +41,9 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   int _unreadAlertsCount = 2;
+
+  /// Bumped after a report is submitted so Explore reloads nearby issues.
+  int _exploreEpoch = 0;
 
   @override
   void initState() {
@@ -58,9 +66,12 @@ class _HomeScreenState extends State<HomeScreen> {
     context.read<HomeCubit>().selectTab(index);
   }
 
-  void _onReportPressed() {
+  Future<void> _onReportPressed() async {
     unawaited(AppTelemetry.logEvent('dashboard_report_open'));
-    Navigator.of(context).pushNamed(AppRoutes.report);
+    final submitted = await Navigator.of(context).pushNamed(AppRoutes.report);
+    if (submitted != null && mounted) {
+      setState(() => _exploreEpoch++);
+    }
   }
 
   void _onSignOutPressed() {
@@ -91,11 +102,18 @@ class _HomeScreenState extends State<HomeScreen> {
             index: selectedIndex,
             children: [
               ExploreScreen(
+                key: ValueKey('explore-$_exploreEpoch'),
                 userInitials: _initialsFor(session.name),
                 userEmail: session.email,
+                apiHelper: widget.apiHelper,
               ),
-              const SavedScreen(),
+              SavedScreen(
+                apiHelper: widget.apiHelper,
+                isActive: selectedIndex == 1,
+              ),
               AlertsScreen(
+                apiHelper: widget.apiHelper,
+                isActive: selectedIndex == 2,
                 onUnreadCountChanged: (count) {
                   if (mounted && count != _unreadAlertsCount) {
                     setState(() => _unreadAlertsCount = count);

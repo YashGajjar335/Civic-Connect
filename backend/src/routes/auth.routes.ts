@@ -1,4 +1,5 @@
 import { Router, type Request, type RequestHandler } from "express";
+import bcrypt from "bcryptjs";
 import { rateLimit } from "express-rate-limit";
 import { body, validationResult } from "express-validator";
 import { requireAuth } from "../middleware/auth.js";
@@ -57,3 +58,12 @@ authRouter.get("/me", requireAuth, handle(async req =>
 authRouter.post("/logout", requireAuth, handle(async req => {
   await User.updateOne({ _id: req.userId }, { $pull: { sessions: req.sessionId } });
 }));
+authRouter.post("/change-password", requireAuth, password("currentPassword"), strongPassword("newPassword"),
+  handle(async ({ body: b, userId }) => {
+    const user = await User.findById(userId).select("+passwordHash").orFail();
+    if (!(await bcrypt.compare(b.currentPassword, user.passwordHash))) {
+      throw new ApiError(400, "Current password is incorrect");
+    }
+    // Revoking every session forces a fresh sign-in everywhere, like a password reset.
+    await User.updateOne({ _id: user._id }, { passwordHash: await User.hashPassword(b.newPassword), sessions: [] });
+  }));

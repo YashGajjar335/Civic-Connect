@@ -18,30 +18,51 @@ class AlertsScreen extends StatefulWidget {
   /// Optional prebuilt repository for testing.
   final AlertsRepo? repo;
 
+  /// API helper used when [repo] is not supplied.
+  final ApiBaseHelper? apiHelper;
+
+  /// Whether this tab is currently visible. Reloads data when it turns true.
+  final bool isActive;
+
   /// Optional callback notified whenever the unread alert count changes.
   final ValueChanged<int>? onUnreadCountChanged;
 
   /// Creates an [AlertsScreen].
-  const AlertsScreen({super.key, this.repo, this.onUnreadCountChanged});
+  const AlertsScreen({
+    super.key,
+    this.repo,
+    this.apiHelper,
+    this.isActive = false,
+    this.onUnreadCountChanged,
+  });
 
   @override
   State<AlertsScreen> createState() => _AlertsScreenState();
 }
 
 class _AlertsScreenState extends State<AlertsScreen> {
+  late final AlertsRepo _repo;
   late final AlertsCubit _cubit;
 
   @override
   void initState() {
     super.initState();
-    _cubit = AlertsCubit(widget.repo ?? AlertsRepo(ApiBaseHelper()))
-      ..initialize();
+    _repo = widget.repo ?? AlertsRepo(widget.apiHelper ?? ApiBaseHelper());
+    _cubit = AlertsCubit(_repo)..initialize();
     unawaited(
       AppTelemetry.logScreenView(
         screenName: 'alerts_screen',
         screenClass: 'AlertsScreen',
       ),
     );
+  }
+
+  @override
+  void didUpdateWidget(covariant AlertsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      unawaited(_cubit.refresh());
+    }
   }
 
   @override
@@ -131,14 +152,16 @@ class _AlertsScreenState extends State<AlertsScreen> {
                         )
                       else
                         ...state.visibleItems.map(_buildAlertRow),
-                      SizedBox(height: 14.h),
-                      Text(
-                        'Alerts are simulated on this device.',
-                        style: ResTextStyles.caption.copyWith(
-                          fontSize: 12.5.sp,
-                          color: ResColors.slate,
+                      if (_repo.isSimulated) ...[
+                        SizedBox(height: 14.h),
+                        Text(
+                          'Alerts are simulated on this device.',
+                          style: ResTextStyles.caption.copyWith(
+                            fontSize: 12.5.sp,
+                            color: ResColors.slate,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
           );
