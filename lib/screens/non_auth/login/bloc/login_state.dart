@@ -15,14 +15,14 @@ final class LoginInitial extends LoginState {
   const LoginInitial();
 }
 
-/// Submission in progress (either credential sign-in or demo launch).
+/// Submission in progress for credential sign-in.
 final class LoginLoading extends LoginState {
   const LoginLoading();
 }
 
 /// Authentication succeeded with an active [session].
 final class LoginSuccess extends LoginState {
-  /// Authenticated or demo session details.
+  /// Authenticated session details.
   final LoginSession session;
 
   const LoginSuccess(this.session);

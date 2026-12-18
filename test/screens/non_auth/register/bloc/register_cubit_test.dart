@@ -5,7 +5,6 @@ import 'package:civic_connect/screens/non_auth/register/bloc/register_state.dart
 import 'package:civic_connect/screens/non_auth/register/repo/register_repo.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/api/api_exceptions.dart';
-import 'package:civic_connect/utils/constant.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeRegisterRepo extends RegisterRepo {
@@ -18,6 +17,7 @@ class _FakeRegisterRepo extends RegisterRepo {
     required String fullName,
     required String email,
     required String password,
+    required String aadhaarNumber,
   }) async {
     if (shouldFail) {
       throw const ValidationException(
@@ -25,15 +25,6 @@ class _FakeRegisterRepo extends RegisterRepo {
       );
     }
     return LoginSession(email: email, name: fullName, token: 'tok');
-  }
-
-  @override
-  Future<LoginSession> loginDemo() async {
-    return const LoginSession(
-      email: AppConstants.demoEmail,
-      name: AppConstants.demoName,
-      isDemo: true,
-    );
   }
 }
 
@@ -51,7 +42,8 @@ void main() {
       act: (cubit) => cubit.submit(
         fullName: 'Asha Patel',
         email: 'asha@example.com',
-        password: 'password123',
+        password: 'Password@1',
+        aadhaarNumber: '234567890123',
       ),
       expect: () => [
         const RegisterLoading(),
@@ -74,27 +66,12 @@ void main() {
       act: (cubit) => cubit.submit(
         fullName: 'Asha Patel',
         email: 'asha@example.com',
-        password: 'password123',
+        password: 'Password@1',
+        aadhaarNumber: '234567890123',
       ),
       expect: () => [
         const RegisterLoading(),
         const RegisterFailure('Email already registered. Try signing in.'),
-      ],
-    );
-
-    blocTest<RegisterCubit, RegisterState>(
-      'emits [RegisterLoading, RegisterSuccess] when continueAsDemo succeeds',
-      build: () => RegisterCubit(repo),
-      act: (cubit) => cubit.continueAsDemo(),
-      expect: () => [
-        const RegisterLoading(),
-        const RegisterSuccess(
-          LoginSession(
-            email: AppConstants.demoEmail,
-            name: AppConstants.demoName,
-            isDemo: true,
-          ),
-        ),
       ],
     );
   });

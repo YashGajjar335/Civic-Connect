@@ -19,7 +19,7 @@ Widget _buildTestApp(ApiBaseHelper apiHelper) {
 
 void main() {
   testWidgets(
-    'LoginScreen validates empty fields and displays error snackbar on 401',
+    'LoginScreen validates empty/weak fields and displays error snackbar on 401',
     (tester) async {
       final helper = ApiBaseHelper(
         baseUrl: 'https://api.example.com/v1',
@@ -39,14 +39,48 @@ void main() {
       expect(find.text('Email is required.'), findsOneWidget);
       expect(find.text('Password is required.'), findsOneWidget);
 
-      // Valid inputs submit to repo and show failure message
+      // Weak password fails strict password policy
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'name@example.com'),
+        find.widgetWithText(TextFormField, 'Enter your email address'),
         'user@example.com',
       );
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'At least 6 characters'),
-        'secret1',
+        find.widgetWithText(TextFormField, 'Enter your password'),
+        'weakpass1',
+      );
+      await tester.tap(find.text('Sign in'));
+      await tester.pump();
+      expect(
+        find.text('Password must contain at least one uppercase letter.'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Enter your password'),
+        'Weakpass!',
+      );
+      await tester.tap(find.text('Sign in'));
+      await tester.pump();
+      expect(
+        find.text('Password must contain at least one number.'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Enter your password'),
+        'Weakpass1',
+      );
+      await tester.tap(find.text('Sign in'));
+      await tester.pump();
+      expect(
+        find.text('Password must contain at least one special character.'),
+        findsOneWidget,
+      );
+
+      // Valid inputs submit to repo and show failure message
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Enter your password'),
+        'Civic@123',
       );
       await tester.tap(find.text('Sign in'));
       await tester.pumpAndSettle();
@@ -56,15 +90,36 @@ void main() {
   );
 
   testWidgets(
-    'LoginScreen navigates to HomeScreen on Explore demo and signs out',
+    'LoginScreen navigates to HomeScreen on sign-in success and signs out',
     (tester) async {
-      final helper = ApiBaseHelper(baseUrl: 'https://api.example.com/v1');
+      final helper = ApiBaseHelper(
+        baseUrl: 'https://api.example.com/v1',
+        client: MockClient((_) async {
+          return http.Response(
+            jsonEncode({
+              'token': 'jwt-tok',
+              'user': {'name': 'Asha Patel', 'email': 'user@example.com'},
+            }),
+            200,
+          );
+        }),
+      );
       await tester.pumpWidget(_buildTestApp(helper));
 
-      await tester.tap(find.text('Explore demo'));
+      expect(find.text('Continue as guest'), findsNothing);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Enter your email address'),
+        'user@example.com',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Enter your password'),
+        'Civic@123',
+      );
+      await tester.tap(find.text('Sign in'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Demo Mode · Surat'), findsOneWidget);
+      expect(find.text('Welcome, Asha Patel'), findsOneWidget);
 
       await tester.tap(find.text('Sign out'));
       await tester.pumpAndSettle();

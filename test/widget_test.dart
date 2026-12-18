@@ -8,6 +8,6 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
     expect(find.text('Sign in'), findsOneWidget);
     expect(find.text('Create an account'), findsOneWidget);
-    expect(find.text('Explore demo'), findsOneWidget);
+    expect(find.text('Continue as guest'), findsNothing);
   });
 }

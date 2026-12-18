@@ -15,6 +15,7 @@ class RegisterCubit extends Cubit<RegisterState> {
     required String fullName,
     required String email,
     required String password,
+    required String aadhaarNumber,
   }) async {
     emit(const RegisterLoading());
     try {
@@ -22,6 +23,7 @@ class RegisterCubit extends Cubit<RegisterState> {
         fullName: fullName,
         email: email,
         password: password,
+        aadhaarNumber: aadhaarNumber,
       );
       if (!isClosed) {
         emit(RegisterSuccess(session));
@@ -36,23 +38,6 @@ class RegisterCubit extends Cubit<RegisterState> {
           const RegisterFailure(
             'Unable to create account right now. Please try again.',
           ),
-        );
-      }
-    }
-  }
-
-  /// Enters the app in local demo mode via [RegisterRepo.loginDemo].
-  Future<void> continueAsDemo() async {
-    emit(const RegisterLoading());
-    try {
-      final session = await _repo.loginDemo();
-      if (!isClosed) {
-        emit(RegisterSuccess(session));
-      }
-    } catch (_) {
-      if (!isClosed) {
-        emit(
-          const RegisterFailure('Unable to start demo mode. Please try again.'),
         );
       }
     }

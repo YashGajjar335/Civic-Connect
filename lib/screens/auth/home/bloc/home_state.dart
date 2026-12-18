@@ -17,7 +17,7 @@ final class HomeLoading extends HomeState {
 
 /// Ready state containing the active [session].
 final class HomeLoaded extends HomeState {
-  /// Active signed-in or demo session.
+  /// Active signed-in session.
   final LoginSession session;
 
   const HomeLoaded(this.session);

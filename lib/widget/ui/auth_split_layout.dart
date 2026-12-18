@@ -7,7 +7,7 @@ import 'package:flutter/material.dart';
 /// Responsive shell shared by authentication screens (Login and Sign Up).
 ///
 /// Renders [child] full-width on narrow screens and inside a `430px` white
-/// side rail beside the prototype city backdrop on desktop/tablet viewports.
+/// side rail beside the city backdrop on desktop/tablet viewports.
 class AuthSplitLayout extends StatelessWidget {
   /// Primary form content rendered inside the auth rail.
   final Widget child;
@@ -35,7 +35,7 @@ class AuthSplitLayout extends StatelessWidget {
                 ),
                 child: child,
               ),
-              Expanded(child: _buildPrototypeBackdrop()),
+              Expanded(child: _buildCityBackdrop()),
             ],
           );
         },
@@ -43,7 +43,7 @@ class AuthSplitLayout extends StatelessWidget {
     );
   }
 
-  Widget _buildPrototypeBackdrop() {
+  Widget _buildCityBackdrop() {
     return ColoredBox(
       color: ResColors.canvasBg,
       child: Center(

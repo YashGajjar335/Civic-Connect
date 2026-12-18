@@ -3,7 +3,6 @@ import 'package:equatable/equatable.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/api/api_const.dart';
 import 'package:civic_connect/utils/api/api_exceptions.dart';
-import 'package:civic_connect/utils/constant.dart';
 
 /// Authenticated session details returned by [LoginRepo].
 class LoginSession extends Equatable {
@@ -13,18 +12,14 @@ class LoginSession extends Equatable {
   /// Display name of the signed-in resident.
   final String name;
 
-  /// Access token returned by the backend (empty in local demo mode).
+  /// Access token returned by the backend.
   final String token;
-
-  /// Whether the session was started in local prototype demo mode.
-  final bool isDemo;
 
   /// Creates a [LoginSession].
   const LoginSession({
     required this.email,
     required this.name,
     this.token = '',
-    this.isDemo = false,
   });
 
   /// Creates a [LoginSession] from a backend JSON payload.
@@ -53,10 +48,10 @@ class LoginSession extends Equatable {
   }
 
   @override
-  List<Object?> get props => [email, name, token, isDemo];
+  List<Object?> get props => [email, name, token];
 }
 
-/// Repository owning login and demo-entry data operations for [LoginScreen].
+/// Repository owning login operations for [LoginScreen].
 class LoginRepo {
   final ApiBaseHelper _apiHelper;
 
@@ -83,14 +78,5 @@ class LoginRepo {
     }
 
     return LoginSession.fromJson(data, fallbackEmail: normalizedEmail);
-  }
-
-  /// Starts a local demo session matching the prototype's "Explore demo" flow.
-  Future<LoginSession> loginDemo() async {
-    return const LoginSession(
-      email: AppConstants.demoEmail,
-      name: AppConstants.demoName,
-      isDemo: true,
-    );
   }
 }

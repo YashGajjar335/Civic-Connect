@@ -13,8 +13,9 @@ abstract final class Validator {
   static final RegExp _lowercaseRegex = RegExp(r'[a-z]');
   static final RegExp _digitRegex = RegExp(r'[0-9]');
   static final RegExp _specialCharRegex = RegExp(
-    r'[!@#$%^&*(),.?":{}|<>_\-\\/\[\]=+;~`]',
+    r"""[!@#$%^&*(),.?":{}|<>_\-\\/\[\]=+;~'`]""",
   );
+  static final RegExp _aadhaarRegex = RegExp(r'^\d{12}$');
   static final RegExp _nameRegex = RegExp(r"^[a-zA-Z\s'-]+$");
   static final RegExp _integerRegex = RegExp(r'^-?\d+$');
   static final RegExp _decimalRegex = RegExp(r'^-?\d+(\.\d+)?$');
@@ -42,15 +43,19 @@ abstract final class Validator {
   }
 
   /// Validates a password against length and character-class rules.
+  ///
+  /// By default, enforces non-empty input, at least 8 characters, at least one
+  /// uppercase letter, one lowercase letter, one digit, and one special
+  /// character.
   static String? isPassword(
     String? value, {
     int minLength = 8,
     bool requireUppercase = true,
     bool requireLowercase = true,
     bool requireDigit = true,
-    bool requireSpecialChar = false,
+    bool requireSpecialChar = true,
   }) {
-    if (value == null || value.isEmpty) {
+    if (value == null || value.trim().isEmpty) {
       return 'Password is required.';
     }
     if (value.length < minLength) {
@@ -144,9 +149,28 @@ abstract final class Validator {
     return null;
   }
 
-  /// Validates that [value] matches [originalPassword].
+  /// Validates a 12-digit Indian Aadhaar number.
+  ///
+  /// When [required] is `true` (default), empty or whitespace-only input is
+  /// rejected. Spaces between digit groups are stripped before checking length.
+  static String? isAadhaar(String? value, {bool required = true}) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.isEmpty) {
+      return required ? 'Aadhaar number is required.' : null;
+    }
+    final digits = trimmed.replaceAll(RegExp(r'\s+'), '');
+    if (!RegExp(r'^\d+$').hasMatch(digits)) {
+      return 'Aadhaar number must contain digits only.';
+    }
+    if (!_aadhaarRegex.hasMatch(digits)) {
+      return 'Aadhaar number must be 12 digits.';
+    }
+    return null;
+  }
+
+  /// Validates that [value] is non-empty and matches [originalPassword].
   static String? isConfirmPassword(String? value, String? originalPassword) {
-    if (value == null || value.isEmpty) {
+    if (value == null || value.trim().isEmpty) {
       return 'Confirm password is required.';
     }
     if (value != originalPassword) {

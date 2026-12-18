@@ -2,26 +2,24 @@ import 'package:civic_connect/screens/non_auth/login/repo/login_repo.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/api/api_const.dart';
 import 'package:civic_connect/utils/api/api_exceptions.dart';
-import 'package:civic_connect/utils/constant.dart';
 
-/// Repository owning sign-up and demo-entry operations for [RegisterScreen].
+/// Repository owning sign-up operations for [RegisterScreen].
 class RegisterRepo {
   final ApiBaseHelper _apiHelper;
 
   /// Creates a [RegisterRepo] backed by [_apiHelper].
   RegisterRepo(this._apiHelper);
 
-  /// Creates an account via [ApiConst.register].
-  ///
-  /// Matching the prototype demo behavior, dummy Aadhaar input is validated on
-  /// the form only and is never transmitted or stored.
+  /// Creates a resident account via [ApiConst.register].
   Future<LoginSession> register({
     required String fullName,
     required String email,
     required String password,
+    required String aadhaarNumber,
   }) async {
     final normalizedName = fullName.trim();
     final normalizedEmail = email.trim().toLowerCase();
+    final normalizedAadhaar = aadhaarNumber.replaceAll(RegExp(r'\s+'), '');
 
     final response = await _apiHelper.post(
       ApiConst.register,
@@ -30,6 +28,7 @@ class RegisterRepo {
         'name': normalizedName,
         'email': normalizedEmail,
         'password': password,
+        'aadhaarNumber': normalizedAadhaar,
       },
     );
 
@@ -47,15 +46,6 @@ class RegisterRepo {
           ? normalizedName
           : parsed.name,
       token: parsed.token,
-    );
-  }
-
-  /// Starts a local demo session matching the prototype's "Explore demo" flow.
-  Future<LoginSession> loginDemo() async {
-    return const LoginSession(
-      email: AppConstants.demoEmail,
-      name: AppConstants.demoName,
-      isDemo: true,
     );
   }
 }

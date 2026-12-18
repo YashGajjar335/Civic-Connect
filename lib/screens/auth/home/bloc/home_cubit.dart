@@ -16,7 +16,7 @@ class HomeCubit extends Cubit<HomeState> {
     emit(const HomeLoading());
     final resolved = await _repo.loadSessionSummary(session);
     if (!isClosed) {
-      emit(HomeLoaded(resolved));
+      emit(resolved == null ? const HomeSignedOut() : HomeLoaded(resolved));
     }
   }
 

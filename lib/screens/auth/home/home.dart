@@ -12,7 +12,7 @@ import 'package:civic_connect/widget/view/common_button.dart';
 import 'package:civic_connect/screens/auth/home/bloc/home_cubit.dart';
 import 'package:civic_connect/screens/auth/home/bloc/home_state.dart';
 
-/// Authenticated landing screen reached after login or "Explore demo".
+/// Authenticated landing screen reached after login or sign up.
 class HomeScreen extends StatelessWidget {
   /// Creates a [HomeScreen].
   const HomeScreen({super.key});
@@ -56,12 +56,7 @@ class HomeScreen extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        session.isDemo
-                            ? 'Demo Mode · ${AppConstants.defaultCity}'
-                            : 'Welcome, ${session.name}',
-                        style: ResTextStyles.h1,
-                      ),
+                      Text('Welcome, ${session.name}', style: ResTextStyles.h1),
                       const SizedBox(height: 6),
                       Text(session.email, style: ResTextStyles.subtitle),
                       const SizedBox(height: 16),
@@ -104,7 +99,7 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(width: 8),
           Flexible(
             child: Text(
-              'Authenticated shell ready for Explore & Reports',
+              'Resident portal active · Ready to report and track issues',
               style: ResTextStyles.caption.copyWith(
                 color: ResColors.statusResolvedText,
                 fontWeight: FontWeight.w600,

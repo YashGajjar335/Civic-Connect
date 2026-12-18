@@ -36,7 +36,7 @@ void main() {
           return http.Response(
             jsonEncode({
               'token': 'reg-tok',
-              'user': {'name': 'Demo resident', 'email': 'new@example.com'},
+              'user': {'name': 'Asha Patel', 'email': 'asha@example.com'},
             }),
             201,
           );
@@ -47,48 +47,105 @@ void main() {
 
       expect(find.text('Create an account'), findsOneWidget);
       expect(
-        find.text('Use fictional details for this local demo.'),
+        find.text(
+          'Create your resident account to report and track civic issues.',
+        ),
         findsOneWidget,
       );
 
-      // Empty submit shows validation errors
+      // Empty submit shows required validation errors for every field
       await _scrollAndTap(tester, find.text('Create account'));
       await tester.pump();
-      expect(find.text('Name is required.'), findsOneWidget);
+      expect(find.text('Full name is required.'), findsOneWidget);
       expect(find.text('Email is required.'), findsOneWidget);
       expect(find.text('Password is required.'), findsOneWidget);
+      expect(find.text('Confirm password is required.'), findsOneWidget);
       expect(find.text('Aadhaar number is required.'), findsOneWidget);
 
-      // Fill valid values including 12-digit dummy Aadhaar
+      // Weak password and short Aadhaar trigger specific validation messages
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'Demo resident'),
-        'Demo resident',
+        find.widgetWithText(TextFormField, 'Enter your full name'),
+        'Asha Patel',
       );
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'name@example.com'),
-        'new@example.com',
+        find.widgetWithText(TextFormField, 'Enter your email address'),
+        'asha@example.com',
       );
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'At least 6 characters'),
-        'secret1',
+        find.widgetWithText(
+          TextFormField,
+          '8+ chars with A-Z, a-z, 0-9 & symbol',
+        ),
+        'weakpass',
       );
       await tester.enterText(
-        find.widgetWithText(TextFormField, '999999999999'),
-        '999999999999',
+        find.widgetWithText(TextFormField, 'Re-enter your password'),
+        'different',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Enter 12-digit Aadhaar number'),
+        '12345',
+      );
+
+      await _scrollAndTap(tester, find.text('Create account'));
+      await tester.pump();
+      expect(
+        find.text('Password must contain at least one uppercase letter.'),
+        findsOneWidget,
+      );
+      expect(find.text('Passwords do not match.'), findsOneWidget);
+      expect(find.text('Aadhaar number must be 12 digits.'), findsOneWidget);
+
+      // Missing special character is rejected
+      await tester.enterText(
+        find.widgetWithText(
+          TextFormField,
+          '8+ chars with A-Z, a-z, 0-9 & symbol',
+        ),
+        'Password1',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Re-enter your password'),
+        'Password1',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Enter 12-digit Aadhaar number'),
+        '234567890123',
+      );
+      await _scrollAndTap(tester, find.text('Create account'));
+      await tester.pump();
+      expect(
+        find.text('Password must contain at least one special character.'),
+        findsOneWidget,
+      );
+
+      // Fill strong matching password and valid 12-digit Aadhaar
+      await tester.enterText(
+        find.widgetWithText(
+          TextFormField,
+          '8+ chars with A-Z, a-z, 0-9 & symbol',
+        ),
+        'Civic@123',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Re-enter your password'),
+        'Civic@123',
       );
 
       await _scrollAndTap(tester, find.text('Create account'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Welcome, Demo resident'), findsOneWidget);
+      expect(find.text('Welcome, Asha Patel'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'RegisterScreen switches back to LoginScreen and supports Explore demo',
+    'RegisterScreen switches back to LoginScreen and has no guest option',
     (tester) async {
       final helper = ApiBaseHelper(baseUrl: 'https://api.example.com/v1');
       await tester.pumpWidget(_buildTestApp(helper));
+
+      expect(find.text('Continue as guest'), findsNothing);
 
       await _scrollAndTap(tester, find.text('Already registered? Sign in'));
       await tester.pumpAndSettle();
@@ -97,10 +154,6 @@ void main() {
       await _scrollAndTap(tester, find.text('Create an account'));
       await tester.pumpAndSettle();
       expect(find.text('Create an account'), findsOneWidget);
-
-      await _scrollAndTap(tester, find.text('Explore demo'));
-      await tester.pumpAndSettle();
-      expect(find.text('Demo Mode · Surat'), findsOneWidget);
     },
   );
 

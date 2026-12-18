@@ -13,7 +13,7 @@ import 'package:civic_connect/widget/ui/civic_brand_logo.dart';
 import 'package:civic_connect/widget/view/common_button.dart';
 import 'package:civic_connect/widget/view/common_textfield.dart';
 
-/// Non-authenticated login screen matching the Civic Connect prototype.
+/// Non-authenticated login screen for Civic Connect.
 class LoginScreen extends StatelessWidget {
   /// Creates a [LoginScreen].
   const LoginScreen({super.key});
@@ -113,7 +113,7 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
                     CommonTextField(
                       controller: _emailController,
                       focusNode: _emailFocus,
-                      hint: 'name@example.com',
+                      hint: 'Enter your email address',
                       enabled: !isLoading,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
@@ -127,17 +127,14 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
                     CommonTextField(
                       controller: _passwordController,
                       focusNode: _passwordFocus,
-                      hint: 'At least 6 characters',
+                      hint: 'Enter your password',
                       isPassword: true,
                       enabled: !isLoading,
                       textInputAction: TextInputAction.done,
                       autofillHints: const [AutofillHints.password],
                       validator: (value) => Validator.isPassword(
                         value,
-                        minLength: AppConstants.loginPasswordMinLength,
-                        requireUppercase: false,
-                        requireLowercase: false,
-                        requireDigit: false,
+                        minLength: AppConstants.passwordMinLength,
                       ),
                       onFieldSubmitted: (_) => _onSignInPressed(),
                     ),
@@ -152,15 +149,6 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
                       label: 'Create an account',
                       variant: CommonButtonVariant.soft,
                       onPressed: isLoading ? null : _onCreateAccountPressed,
-                    ),
-                    const SizedBox(height: 12),
-                    CommonButton(
-                      label: 'Explore demo',
-                      variant: CommonButtonVariant.link,
-                      trailingIcon: const Icon(Icons.arrow_forward, size: 16),
-                      onPressed: isLoading
-                          ? null
-                          : () => context.read<LoginCubit>().continueAsDemo(),
                     ),
                   ],
                 ),

@@ -14,14 +14,14 @@ final class RegisterInitial extends RegisterState {
   const RegisterInitial();
 }
 
-/// Account creation or demo launch in progress.
+/// Account creation in progress.
 final class RegisterLoading extends RegisterState {
   const RegisterLoading();
 }
 
 /// Registration succeeded with an active [session].
 final class RegisterSuccess extends RegisterState {
-  /// Authenticated or demo session details.
+  /// Authenticated session details.
   final LoginSession session;
 
   const RegisterSuccess(this.session);

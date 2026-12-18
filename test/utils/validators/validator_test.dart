@@ -27,24 +27,40 @@ void main() {
 
   group('Validator.isPassword', () {
     test(
-      'enforces length, uppercase, lowercase, digit, and optional special char',
+      'enforces non-empty, min 8 length, uppercase, lowercase, digit, and special char',
       () {
         expect(Validator.isPassword(null), 'Password is required.');
-        expect(Validator.isPassword('Ab1'), isNotNull);
-        expect(Validator.isPassword('password1'), isNotNull);
-        expect(Validator.isPassword('PASSWORD1'), isNotNull);
-        expect(Validator.isPassword('Password'), isNotNull);
-        expect(Validator.isPassword('Password1'), isNull);
+        expect(Validator.isPassword('   '), 'Password is required.');
+        expect(Validator.isPassword('Ab1!'), isNotNull);
+        expect(Validator.isPassword('password1!'), isNotNull);
+        expect(Validator.isPassword('PASSWORD1!'), isNotNull);
+        expect(Validator.isPassword('Password!'), isNotNull);
+        expect(Validator.isPassword('Password1'), isNotNull);
+        expect(Validator.isPassword('Password1!'), isNull);
         expect(
-          Validator.isPassword('Password1', requireSpecialChar: true),
-          isNotNull,
-        );
-        expect(
-          Validator.isPassword('Password1!', requireSpecialChar: true),
+          Validator.isPassword('Password1', requireSpecialChar: false),
           isNull,
         );
       },
     );
+  });
+
+  group('Validator.isAadhaar', () {
+    test('enforces required 12-digit Aadhaar format', () {
+      expect(Validator.isAadhaar(null), 'Aadhaar number is required.');
+      expect(Validator.isAadhaar('   '), 'Aadhaar number is required.');
+      expect(Validator.isAadhaar('', required: false), isNull);
+      expect(
+        Validator.isAadhaar('12345678901'),
+        'Aadhaar number must be 12 digits.',
+      );
+      expect(
+        Validator.isAadhaar('12345678901a'),
+        'Aadhaar number must contain digits only.',
+      );
+      expect(Validator.isAadhaar('234567890123'), isNull);
+      expect(Validator.isAadhaar('2345 6789 0123'), isNull);
+    });
   });
 
   group('Validator.isPhone', () {
@@ -79,13 +95,20 @@ void main() {
   });
 
   group('Validator.isConfirmPassword', () {
-    test('verifies matching passwords', () {
-      expect(Validator.isConfirmPassword('', 'Secret123'), isNotNull);
+    test('verifies required non-empty and matching passwords', () {
       expect(
-        Validator.isConfirmPassword('Different1', 'Secret123'),
+        Validator.isConfirmPassword('', 'Secret123!'),
+        'Confirm password is required.',
+      );
+      expect(
+        Validator.isConfirmPassword('   ', 'Secret123!'),
+        'Confirm password is required.',
+      );
+      expect(
+        Validator.isConfirmPassword('Different1!', 'Secret123!'),
         'Passwords do not match.',
       );
-      expect(Validator.isConfirmPassword('Secret123', 'Secret123'), isNull);
+      expect(Validator.isConfirmPassword('Secret123!', 'Secret123!'), isNull);
     });
   });
 }

@@ -3,7 +3,7 @@ abstract final class AppConstants {
   /// Human-readable brand name.
   static const String appName = 'Civic Connect';
 
-  /// Default prototype city label.
+  /// Default city label.
   static const String defaultCity = 'Surat';
 
   /// Responsive breakpoint separating mobile and desktop/rail layouts.
@@ -12,10 +12,9 @@ abstract final class AppConstants {
   /// Maximum width of the side rail / auth panel on wide screens.
   static const double railMaxWidth = 430;
 
-  /// Minimum password length matching the prototype auth validation.
-  static const int loginPasswordMinLength = 6;
+  /// Minimum password length enforced on authentication forms.
+  static const int passwordMinLength = 8;
 
-  /// Demo account email matching the prototype "Explore demo" mode.
-  static const String demoEmail = 'demo@civicconnect.local';
-  static const String demoName = 'Demo resident';
+  /// Required digit count for resident Aadhaar verification.
+  static const int aadhaarLength = 12;
 }

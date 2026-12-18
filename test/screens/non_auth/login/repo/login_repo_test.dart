@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:civic_connect/screens/non_auth/login/repo/login_repo.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/api/api_exceptions.dart';
-import 'package:civic_connect/utils/constant.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -37,7 +36,6 @@ void main() {
       expect(session.email, 'resident@example.com');
       expect(session.name, 'Asha Patel');
       expect(session.token, 'jwt-123');
-      expect(session.isDemo, isFalse);
     });
 
     test('propagates UnauthorizedException on 401 response', () async {
@@ -73,12 +71,5 @@ void main() {
         );
       },
     );
-
-    test('loginDemo returns demo session', () async {
-      final repo = LoginRepo(ApiBaseHelper());
-      final session = await repo.loginDemo();
-      expect(session.isDemo, isTrue);
-      expect(session.email, AppConstants.demoEmail);
-    });
   });
 }

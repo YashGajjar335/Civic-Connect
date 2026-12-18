@@ -31,21 +31,4 @@ class LoginCubit extends Cubit<LoginState> {
       }
     }
   }
-
-  /// Enters the app in local demo mode via [LoginRepo.loginDemo].
-  Future<void> continueAsDemo() async {
-    emit(const LoginLoading());
-    try {
-      final session = await _repo.loginDemo();
-      if (!isClosed) {
-        emit(LoginSuccess(session));
-      }
-    } catch (_) {
-      if (!isClosed) {
-        emit(
-          const LoginFailure('Unable to start demo mode. Please try again.'),
-        );
-      }
-    }
-  }
 }

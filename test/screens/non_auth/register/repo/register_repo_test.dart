@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:civic_connect/screens/non_auth/register/repo/register_repo.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/api/api_exceptions.dart';
-import 'package:civic_connect/utils/constant.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -19,7 +18,7 @@ void main() {
           final body = jsonDecode(request.body) as Map<String, dynamic>;
           expect(body['name'], 'Asha Patel');
           expect(body['email'], 'asha@example.com');
-          expect(body.containsKey('aadhaar'), isFalse);
+          expect(body['aadhaarNumber'], '234567890123');
           return http.Response(
             jsonEncode({
               'token': 'reg-tok',
@@ -34,13 +33,13 @@ void main() {
       final session = await repo.register(
         fullName: ' Asha Patel ',
         email: ' Asha@Example.com ',
-        password: 'secret123',
+        password: 'Password@1',
+        aadhaarNumber: '234567890123',
       );
 
       expect(session.email, 'asha@example.com');
       expect(session.name, 'Asha Patel');
       expect(session.token, 'reg-tok');
-      expect(session.isDemo, isFalse);
     });
 
     test('propagates ValidationException on 422 response', () async {
@@ -59,17 +58,11 @@ void main() {
         repo.register(
           fullName: 'Asha Patel',
           email: 'asha@example.com',
-          password: 'secret123',
+          password: 'Password@1',
+          aadhaarNumber: '234567890123',
         ),
         throwsA(isA<ValidationException>()),
       );
-    });
-
-    test('loginDemo returns demo session', () async {
-      final repo = RegisterRepo(ApiBaseHelper());
-      final session = await repo.loginDemo();
-      expect(session.isDemo, isTrue);
-      expect(session.email, AppConstants.demoEmail);
     });
   });
 }

@@ -4,7 +4,6 @@ import 'package:civic_connect/screens/non_auth/login/bloc/login_state.dart';
 import 'package:civic_connect/screens/non_auth/login/repo/login_repo.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/api/api_exceptions.dart';
-import 'package:civic_connect/utils/constant.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeLoginRepo extends LoginRepo {
@@ -23,15 +22,6 @@ class _FakeLoginRepo extends LoginRepo {
       );
     }
     return LoginSession(email: email, name: 'Resident', token: 'tok');
-  }
-
-  @override
-  Future<LoginSession> loginDemo() async {
-    return const LoginSession(
-      email: AppConstants.demoEmail,
-      name: AppConstants.demoName,
-      isDemo: true,
-    );
   }
 }
 
@@ -71,22 +61,6 @@ void main() {
       expect: () => [
         const LoginLoading(),
         const LoginFailure('Email or password does not match.'),
-      ],
-    );
-
-    blocTest<LoginCubit, LoginState>(
-      'emits [LoginLoading, LoginSuccess] when continueAsDemo succeeds',
-      build: () => LoginCubit(repo),
-      act: (cubit) => cubit.continueAsDemo(),
-      expect: () => [
-        const LoginLoading(),
-        const LoginSuccess(
-          LoginSession(
-            email: AppConstants.demoEmail,
-            name: AppConstants.demoName,
-            isDemo: true,
-          ),
-        ),
       ],
     );
   });
