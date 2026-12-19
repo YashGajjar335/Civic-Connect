@@ -333,6 +333,13 @@ class ExploreIssue extends Equatable {
   final bool isMine;
   final int round, confirmedCount;
 
+  /// Residents who answered that this issue is not there.
+  final int absentCount;
+
+  /// Whether enough residents said the issue is not there to request an
+  /// officer review. An officer status update clears it.
+  final bool needsReview;
+
   /// Chronological progress entries shown in the issue detail sheet.
   final List<IssueHistoryEntry> history;
 
@@ -360,6 +367,8 @@ class ExploreIssue extends Equatable {
     this.isMine = false,
     this.round = 0,
     this.confirmedCount = 0,
+    this.absentCount = 0,
+    this.needsReview = false,
     this.history = const [],
     this.distanceMeters = 0,
   });
@@ -395,6 +404,8 @@ class ExploreIssue extends Equatable {
       isMine: json['isMine'] == true,
       round: json['round'] ?? 0,
       confirmedCount: json['confirmedCount'] ?? 0,
+      absentCount: (json['absentCount'] as num?)?.toInt() ?? 0,
+      needsReview: json['needsReview'] == true,
       imageUrl: json['imageUrl']?.toString(),
       distanceMeters: (json['distanceMeters'] as num?)?.toDouble() ?? 0,
       history: [
@@ -468,6 +479,8 @@ class ExploreIssue extends Equatable {
       observation: observation,
       round: round,
       confirmedCount: confirmedCount,
+      absentCount: absentCount,
+      needsReview: needsReview,
       history: history,
       distanceMeters: distanceMeters ?? this.distanceMeters,
     );
@@ -494,6 +507,8 @@ class ExploreIssue extends Equatable {
     observation,
     round,
     confirmedCount,
+    absentCount,
+    needsReview,
     history,
     distanceMeters,
   ];

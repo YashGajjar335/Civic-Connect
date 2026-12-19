@@ -552,7 +552,47 @@ class _VerificationState extends State<_Verification> {
             child: const Text('Update case'),
           ),
         if (i.category != IssueCategory.notice) ...[
+          if (i.needsReview)
+            Container(
+              width: double.infinity,
+              margin: EdgeInsets.only(bottom: 8.h),
+              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+              decoration: BoxDecoration(
+                color: ResColors.statusInProgressBg,
+                borderRadius: BorderRadius.circular(ResFonts.radiusSmall.r),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.flag_outlined,
+                    size: 18.r,
+                    color: ResColors.statusInProgressText,
+                  ),
+                  SizedBox(width: 8.w),
+                  Expanded(
+                    child: Text(
+                      'Flagged for officer review: residents say this issue '
+                      'is not there.',
+                      style: ResTextStyles.caption.copyWith(
+                        color: ResColors.statusInProgressText,
+                        fontSize: 13.sp,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           Text('${i.confirmedCount} residents confirmed this issue'),
+          if (!repair && i.absentCount > 0)
+            Text(
+              i.absentCount == 1
+                  ? '1 resident says it is not there'
+                  : '${i.absentCount} residents say it is not there',
+              style: ResTextStyles.caption.copyWith(
+                color: ResColors.slate,
+                fontSize: 13.sp,
+              ),
+            ),
           if (!i.isMine &&
               ![
                 IssueStatus.resolved,
