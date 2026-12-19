@@ -3,6 +3,21 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
 import 'package:civic_connect/res/res_colors.dart';
+import 'package:civic_connect/utils/api/api_const.dart';
+
+String? _evidenceUrl(String? value) {
+  if (value == null) return null;
+  final uri = Uri.tryParse(value);
+  final api = Uri.parse(ApiConst.baseUrl);
+  if (uri == null || !['https', 'http'].contains(uri.scheme)) return null;
+  if (uri.scheme == 'http' &&
+      api.scheme == 'https' &&
+      uri.host == api.host &&
+      !uri.hasPort) {
+    return uri.replace(scheme: 'https').toString();
+  }
+  return value;
+}
 
 /// Civic issue categories surfaced as map markers and filter chips.
 enum IssueCategory {
@@ -423,6 +438,7 @@ class ExploreIssue extends Equatable {
   final String? imageUrl;
   final String? team, observation;
   final bool isMine;
+  final Map<String, dynamic>? voting;
   final int round, confirmedCount;
 
   /// Residents who answered that this issue is not there.
@@ -471,6 +487,7 @@ class ExploreIssue extends Equatable {
     this.observation,
     this.isMine = false,
     this.round = 0,
+    this.voting,
     this.confirmedCount = 0,
     this.absentCount = 0,
     this.needsReview = false,
@@ -518,6 +535,7 @@ class ExploreIssue extends Equatable {
       observation: json['myObservation'],
       isMine: json['isMine'] == true,
       round: json['round'] ?? 0,
+      voting: json['voting'] as Map<String, dynamic>?,
       confirmedCount: json['confirmedCount'] ?? 0,
       absentCount: (json['absentCount'] as num?)?.toInt() ?? 0,
       needsReview: json['needsReview'] == true,
@@ -525,12 +543,12 @@ class ExploreIssue extends Equatable {
       severityVerified: json['severityVerified'] == true,
       dangerToLife: json['dangerToLife'] == true,
       credibility: IssueCredibility.fromKey(json['credibility']?.toString()),
-      imageUrl: json['imageUrl']?.toString(),
+      imageUrl: _evidenceUrl(json['imageUrl']?.toString()),
       distanceMeters: (json['distanceMeters'] as num?)?.toDouble() ?? 0,
       history: [
         for (final entry in json['history'] ?? [])
           IssueHistoryEntry(
-            evidence: entry['imageUrl'],
+            evidence: _evidenceUrl(entry['imageUrl']),
             title: entry['title'],
             description: entry['description'] ?? '',
             isCurrent: entry['isCurrent'] == true,
@@ -597,6 +615,7 @@ class ExploreIssue extends Equatable {
       isMine: isMine,
       observation: observation,
       round: round,
+      voting: voting,
       confirmedCount: confirmedCount,
       absentCount: absentCount,
       needsReview: needsReview,
@@ -629,6 +648,7 @@ class ExploreIssue extends Equatable {
     isMine,
     observation,
     round,
+    voting,
     confirmedCount,
     absentCount,
     needsReview,

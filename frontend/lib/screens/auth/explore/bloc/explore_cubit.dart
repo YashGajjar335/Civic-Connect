@@ -419,6 +419,17 @@ class ExploreCubit extends Cubit<ExploreState> {
     if (!isClosed) emit(state.copyWith(allIssues: [issue]));
   }
 
+  Future<void> refreshVote(String id) async {
+    final before = state.allIssues.where((i) => i.id == id).firstOrNull;
+    if (before == null) return;
+    final updated = await _repo.detail(id);
+    if (isClosed) return;
+    final current = state.allIssues.where((i) => i.id == id).firstOrNull;
+    if (identical(current, before)) {
+      _replaceIssue(updated.copyWith(distanceMeters: before.distanceMeters));
+    }
+  }
+
   Future<void> updateIssue(
     ExploreIssue issue,
     Map<String, dynamic> fields, {

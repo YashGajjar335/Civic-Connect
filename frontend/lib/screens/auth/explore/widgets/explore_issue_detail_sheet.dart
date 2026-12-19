@@ -1,4 +1,6 @@
 import 'package:civic_connect/services/auth_session.dart';
+import 'dart:async';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:civic_connect/services/auth_session_cubit.dart';
 import 'package:civic_connect/screens/auth/explore/repo/explore_repo.dart';
@@ -240,13 +242,30 @@ class _ExploreIssueDetailSheet extends StatelessWidget {
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Repair evidence · ${entry.timeLabel}'),
-                                Image.network(
-                                  entry.evidence!,
-                                  height: 160,
-                                  errorBuilder: (_, _, _) =>
-                                      const Text('Photo unavailable'),
-                                ),
+                                Text('${entry.title} · ${entry.timeLabel}'),
+                                if (entry.evidence!.endsWith('.mp4'))
+                                  TextButton.icon(
+                                    onPressed: () async {
+                                      final uri = Uri.parse(entry.evidence!);
+                                      if (!await launchUrl(
+                                            uri,
+                                            mode:
+                                                LaunchMode.externalApplication,
+                                          ) &&
+                                          context.mounted) {
+                                        _error(context, 'Could not open video');
+                                      }
+                                    },
+                                    icon: const Icon(Icons.play_circle_outline),
+                                    label: const Text('View video'),
+                                  )
+                                else
+                                  Image.network(
+                                    entry.evidence!,
+                                    height: 160,
+                                    errorBuilder: (_, _, _) =>
+                                        const Text('Photo unavailable'),
+                                  ),
                               ],
                             ),
                         if (issue.history.isNotEmpty) ...[
@@ -400,6 +419,179 @@ class _Verification extends StatefulWidget {
 }
 
 class _VerificationState extends State<_Verification> {
+  Timer? timer;
+  bool refreshing = false;
+  @override
+  void initState() {
+    super.initState();
+    timer = Timer.periodic(const Duration(seconds: 30), (_) async {
+      if (!mounted || busy || refreshing || widget.issue.voting == null) return;
+      final data = widget.issue.voting!;
+      if (data['result'] != null) {
+        if (data['reopenAt'] != null) setState(() {});
+        return;
+      }
+      refreshing = true;
+      try {
+        await context.read<ExploreCubit>().refreshVote(widget.issue.id);
+      } catch (_) {
+        if (mounted) setState(() {});
+      } finally {
+        refreshing = false;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> reopen() async {
+    String note = '';
+    XFile? file;
+    final issue = widget.issue;
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, change) {
+          Future<void> pick(bool video) async {
+            try {
+              final picked = video
+                  ? await ImagePicker().pickVideo(source: ImageSource.gallery)
+                  : await ImagePicker().pickImage(
+                      source: ImageSource.gallery,
+                      maxWidth: 1600,
+                      imageQuality: 80,
+                    );
+              if (picked != null && ctx.mounted) change(() => file = picked);
+            } catch (_) {
+              if (ctx.mounted) _error(ctx, 'Unable to select evidence.');
+            }
+          }
+
+          return AlertDialog(
+            title: Text('Reopen ${issue.code}'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    issue.isMine
+                        ? 'Attach a new photo or MP4 to challenge the closure.'
+                        : 'Attach new evidence or independently describe what you observed in at least 10 characters.',
+                  ),
+                  TextField(
+                    maxLength: 500,
+                    maxLines: 3,
+                    onChanged: (v) => change(() => note = v.trim()),
+                    decoration: const InputDecoration(
+                      labelText: 'What is still wrong?',
+                    ),
+                  ),
+                  Wrap(
+                    children: [
+                      TextButton.icon(
+                        onPressed: () => pick(false),
+                        icon: const Icon(Icons.photo_outlined),
+                        label: const Text('Photo'),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => pick(true),
+                        icon: const Icon(Icons.movie_outlined),
+                        label: const Text('MP4'),
+                      ),
+                    ],
+                  ),
+                  Text(file?.name ?? 'Up to 5 MB'),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: file == null && (issue.isMine || note.length < 10)
+                    ? null
+                    : () => Navigator.pop(ctx, true),
+                child: const Text('Reopen'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (accepted == true && mounted) {
+      await submit({
+        'round': issue.round,
+        'note': note,
+        'reopen': true,
+      }, photo: file);
+    }
+  }
+
+  Widget votingPanel(ExploreIssue issue, String? role) {
+    final v = issue.voting!;
+    final requiredVotes = v['required'] as int;
+    final end = DateTime.tryParse(v['endsAt'] ?? '')?.toLocal();
+    final next = DateTime.tryParse(v['reopenAt'] ?? '')?.toLocal();
+    final left = end?.difference(DateTime.now());
+    final limit = v['reopens'] >= v['reopenLimit'];
+    final open = v['result'] == null && left != null && left.inSeconds > 0;
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(switch (v['result']) {
+              'verified' => 'Community verified',
+              'disputed' => 'Disputed',
+              'unconfirmed' => 'Unconfirmed',
+              'superseded' => issue.status.label,
+              null when next != null => issue.status.label,
+              _ => open ? 'Community voting' : 'Voting closed',
+            }, style: Theme.of(context).textTheme.titleMedium),
+            Text("${v['activeUsers']} eligible residents within 500 m"),
+            const SizedBox(height: 8),
+            LinearProgressIndicator(
+              value: (issue.confirmedCount / requiredVotes).clamp(0.0, 1.0),
+            ),
+            Text(
+              "${issue.confirmedCount} of $requiredVotes confirmations needed (${v['percent']}%)",
+            ),
+            if (open) ...[
+              Text(
+                '48-hour vote · ${left.inHours}h ${left.inMinutes % 60}m left',
+              ),
+              if (!v['eligible'] && !issue.isMine)
+                const Text(
+                  'Only residents with a nearby point saved in Alert settings when voting started can vote.',
+                ),
+            ],
+            if (next != null) ...[
+              Text("Reopened ${v['reopens']} of ${v['reopenLimit']} times"),
+              if (limit)
+                const Text('Reopening limit reached.')
+              else if (next.isAfter(DateTime.now()))
+                Text('Can reopen from ${next.toString().substring(0, 16)}')
+              else if (role == 'citizen')
+                OutlinedButton.icon(
+                  onPressed: busy ? null : reopen,
+                  icon: const Icon(Icons.restart_alt),
+                  label: const Text('Reopen incident'),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   bool busy = false;
   Future<void> submit(
     Map<String, dynamic> fields, {
@@ -539,7 +731,10 @@ class _VerificationState extends State<_Verification> {
             ),
             FilledButton(
               onPressed:
-                  note.isEmpty && severity == issue.severity && !confirmSeverity
+                  note.isEmpty &&
+                      photo == null &&
+                      severity == issue.severity &&
+                      !confirmSeverity
                   ? null
                   : () => Navigator.pop(ctx, true),
               child: const Text('Save'),
@@ -568,10 +763,18 @@ class _VerificationState extends State<_Verification> {
   @override
   Widget build(BuildContext context) {
     final i = widget.issue;
-    final repair = [
-      IssueStatus.repairSubmitted,
-      IssueStatus.unconfirmed,
-    ].contains(i.status);
+    final repair = i.status == IssueStatus.repairSubmitted;
+    final v = i.voting;
+    final allowed =
+        repair ||
+        (v == null
+            ? i.status != IssueStatus.unconfirmed
+            : v['eligible'] == true &&
+                  v['result'] == null &&
+                  (DateTime.tryParse(
+                        v['endsAt'] ?? '',
+                      )?.isAfter(DateTime.now()) ??
+                      false));
     final role = context.read<AuthSessionCubit?>()?.state.user?.role;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -648,7 +851,10 @@ class _VerificationState extends State<_Verification> {
                 ],
               ),
             ),
-          Text('${i.confirmedCount} residents confirmed this issue'),
+          if (v != null)
+            votingPanel(i, role)
+          else
+            Text('${i.confirmedCount} residents confirmed this issue'),
           if (!repair && i.absentCount > 0)
             Text(
               i.absentCount == 1
@@ -659,7 +865,8 @@ class _VerificationState extends State<_Verification> {
                 fontSize: 13.sp,
               ),
             ),
-          if (!i.isMine &&
+          if (allowed &&
+              !i.isMine &&
               ![
                 IssueStatus.resolved,
                 IssueStatus.disputed,

@@ -111,13 +111,26 @@ void main() {
           'status': 'in_progress',
           'latitude': 23.0348,
           'longitude': 72.5602,
-          'reportedAt': now.subtract(const Duration(hours: 1)).toIso8601String(),
+          'reportedAt': now
+              .subtract(const Duration(hours: 1))
+              .toIso8601String(),
           'supporterCount': 14,
           'isSaved': true,
         },
         {
           'id': 'ahm-107',
           'code': 'CC-3007',
+          'voting': {
+            'activeUsers': 60,
+            'percent': 30,
+            'required': 18,
+            'eligible': true,
+            'reopens': 0,
+            'reopenLimit': 3,
+            'endsAt': DateTime.now()
+                .add(const Duration(hours: 48))
+                .toIso8601String(),
+          },
           'title': 'Dumped construction rubble on footpath',
           'description': 'Debris bags blocking pedestrian walkway.',
           'address': 'Maninagar East, Ahmedabad',
@@ -133,7 +146,9 @@ void main() {
     repo = ExploreRepo(
       ApiBaseHelper(
         baseUrl: 'https://api.example.com/v1',
-        client: MockClient((_) async => http.Response(jsonEncode(payload), 200)),
+        client: MockClient(
+          (_) async => http.Response(jsonEncode(payload), 200),
+        ),
       ),
       enableOnlineGeocoding: false,
     );
@@ -222,6 +237,9 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Dumped construction rubble on footpath'), findsWidgets);
+      expect(find.text('Community voting'), findsOneWidget);
+      expect(find.text('0 of 18 confirmations needed (30%)'), findsOneWidget);
+      expect(find.text('60 eligible residents within 500 m'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.arrow_back));
       await tester.pumpAndSettle();
 

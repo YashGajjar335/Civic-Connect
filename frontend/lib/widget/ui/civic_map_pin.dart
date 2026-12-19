@@ -103,7 +103,6 @@ class _TeardropPinPainter extends CustomPainter {
     final tangentX = r * math.cos(theta);
     final tangentY = r * math.sin(theta);
     final pLeft = Offset(cx - tangentX, cy + tangentY);
-    final pRight = Offset(cx + tangentX, cy + tangentY);
     final apexY = cy + r * math.sqrt2;
     final tipInset = r * 0.16;
 

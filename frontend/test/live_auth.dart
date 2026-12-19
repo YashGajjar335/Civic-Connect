@@ -15,6 +15,10 @@ import 'package:civic_connect/utils/api/api_exceptions.dart';
 
 void main() {
   test('Flutter repositories against Express and MongoDB', () async {
+    expect(
+      Uri.parse(AuthSession.baseUrl).host,
+      isIn(['127.0.0.1', 'localhost']),
+    );
     const email = 'asha@example.org';
     const password = 'Live@1234';
     const next = 'Next@1234';
@@ -38,6 +42,10 @@ void main() {
     );
     final other = AuthSession.client(token: observer.token);
     final saved = SavedRepo(other);
+    await other.patch(
+      '/users/me/alert-settings',
+      body: {'latitude': 23, 'longitude': 72.5},
+    );
     final place = (await saved.addAlertPlace(
       const SavedAlertPlace(
         id: '',
@@ -82,10 +90,23 @@ void main() {
     expect(alert.issueId, issue.id);
     await inbox.read(alert.id);
     expect((await inbox.fetchAlerts()).single.isRead, true);
-    await other.put(
-      '/issues/${issue.id}/observation',
-      body: {'answer': 'present', 'round': 0},
-    );
+    expect(issue.voting?['eligible'], true);
+    expect(issue.voting?['required'], 1);
+    final voted = await explore.update(issue, {
+      'answer': 'present',
+      'round': issue.round,
+    }, officer: false);
+    expect(voted.confirmedCount, 1);
+    final closed = await explore.detail('CC-99001');
+    final reopened = await explore.update(closed, {
+      'reopen': true,
+      'round': closed.round,
+      'note': 'The road is damaged again.',
+    }, officer: false);
+    expect(reopened.id, closed.id);
+    expect(reopened.voting?['reopens'], 1);
+    expect(reopened.history.first.title, 'Reopened');
+    expect(reopened.history.last.title, 'Resolved');
     await saved.unfollow(issue.id);
     expect(await saved.fetchFollowedIssues(), isEmpty);
     expect(await saved.removeAlertPlace(place.id), isEmpty);

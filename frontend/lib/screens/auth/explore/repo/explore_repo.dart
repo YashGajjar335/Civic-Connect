@@ -196,6 +196,11 @@ class ExploreRepo {
     final path = '/issues/${issue.id}';
     final response = officer
         ? await _apiHelper.patch('$path/status', body: body)
+        : body['reopen'] == true
+        ? await _apiHelper.post(
+            '$path/reopen',
+            body: Map<String, dynamic>.of(body)..remove('reopen'),
+          )
         : await _apiHelper.put('$path/observation', body: body);
     return ExploreIssue.fromJson(
       ApiConst.authData(response.data)['issue'],

@@ -70,7 +70,7 @@ void main() {
           enableOnlineGeocoding: false,
         );
 
-        const sample = ExploreIssue(
+        final sample = ExploreIssue(
           id: 'api-1',
           code: 'CC-9001',
           title: 'Broken pipe on ring road',
