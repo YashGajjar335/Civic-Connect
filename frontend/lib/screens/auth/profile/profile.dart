@@ -10,7 +10,9 @@ import 'package:civic_connect/res/res_fonts.dart';
 import 'package:civic_connect/res/res_text_styles.dart';
 import 'package:civic_connect/services/app_permission_service.dart';
 import 'package:civic_connect/services/app_telemetry.dart';
-import 'package:civic_connect/utils/app_routes.dart';
+import 'package:civic_connect/screens/auth/profile/account_pages.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:civic_connect/services/auth_session_cubit.dart';
 import 'package:civic_connect/widget/ui/civic_brand_logo.dart';
 import 'package:civic_connect/widget/view/common_permission_dialog.dart';
 
@@ -227,7 +229,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
           SizedBox(height: 4.h),
           Text(
-            'Verified resident',
+            'Civic Connect member',
             textAlign: TextAlign.center,
             style: ResTextStyles.caption.copyWith(
               fontSize: 13.sp,
@@ -238,8 +240,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _buildMenuRow(
             icon: Icons.description_outlined,
             label: 'My reports',
-            onTap: () => Navigator.of(context).pushNamed(AppRoutes.report),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ReportsPage()),
+            ),
           ),
+          if ([
+            'officer',
+            'moderator',
+          ].contains(context.watch<AuthSessionCubit?>()?.state.user?.role))
+            _buildMenuRow(
+              icon: Icons.assignment_outlined,
+              label: 'Officer queue',
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const ReportsPage(queue: true),
+                ),
+              ),
+            ),
           Divider(height: 1.h, color: ResColors.line),
           _buildMenuRow(
             icon: Icons.bookmark_border,
@@ -250,7 +269,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _buildMenuRow(
             icon: Icons.notifications_none_outlined,
             label: 'Alert settings',
-            onTap: widget.onOpenAlertsTab ?? () {},
+            onTap: () async {
+              final changed = await Navigator.push<bool>(
+                context,
+                MaterialPageRoute(builder: (_) => const AlertPreferences()),
+              );
+              if (mounted && changed == true) widget.onOpenAlertsTab?.call();
+            },
           ),
           Divider(height: 1.h, color: ResColors.line),
           _buildMenuRow(

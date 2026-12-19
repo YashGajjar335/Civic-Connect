@@ -1,12 +1,14 @@
+import 'package:civic_connect/utils/api/api_exceptions.dart';
 import 'package:equatable/equatable.dart';
 
 import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 
-/// Simulated or API-delivered neighborhood alert displayed on [AlertsScreen].
+/// Neighborhood alert delivered from the backend API for [AlertsScreen].
 class CivicAlertItem extends Equatable {
   /// Unique alert ID.
   final String id;
+  final String issueId;
 
   /// Headline (e.g., `'New pothole nearby'`).
   final String title;
@@ -26,6 +28,7 @@ class CivicAlertItem extends Equatable {
   /// Creates a [CivicAlertItem].
   const CivicAlertItem({
     required this.id,
+    this.issueId = '',
     required this.title,
     required this.locationLabel,
     required this.metaLabel,
@@ -37,6 +40,7 @@ class CivicAlertItem extends Equatable {
   CivicAlertItem copyWith({bool? isRead}) {
     return CivicAlertItem(
       id: id,
+      issueId: issueId,
       title: title,
       locationLabel: locationLabel,
       metaLabel: metaLabel,
@@ -56,41 +60,43 @@ class CivicAlertItem extends Equatable {
   ];
 }
 
-/// Repository providing local/simulated alerts for `AlertsScreen`.
+/// Repository providing server alerts for `AlertsScreen`.
 class AlertsRepo {
-  /// Shared API helper for future inbox endpoints.
+  /// Shared API helper for inbox endpoints.
   final ApiBaseHelper apiHelper;
 
   /// Creates an [AlertsRepo].
   AlertsRepo(this.apiHelper);
 
-  /// Fetches local/simulated alerts matching the Civic Connect prototype.
+  bool quiet = false;
   Future<List<CivicAlertItem>> fetchAlerts() async {
-    return const [
-      CivicAlertItem(
-        id: 'alert-1',
-        title: 'New pothole nearby',
-        locationLabel: 'Hazira Road, Adajan',
-        metaLabel: 'Near you · 1 hr ago',
-        category: IssueCategory.potholes,
-        isRead: false,
-      ),
-      CivicAlertItem(
-        id: 'alert-2',
-        title: 'Bin cleanup in progress',
-        locationLabel: 'Anand Mahal Road, Adajan',
-        metaLabel: 'Saved place · Home · 1 hr ago',
-        category: IssueCategory.garbage,
-        isRead: true,
-      ),
-      CivicAlertItem(
-        id: 'alert-3',
-        title: 'Can you check the new lamp?',
-        locationLabel: 'LP Savani Road, Adajan',
-        metaLabel: 'Following · 2 hr ago',
-        category: IssueCategory.streetLights,
-        isRead: false,
-      ),
+    final rows = await apiHelper.pages('/alerts', 'alerts');
+    try {
+      final prefs = await apiHelper.get('/users/me/alert-settings');
+      quiet = prefs.data['data']['digest'] == true;
+    } on NotFoundException {
+      quiet = false;
+    }
+    return [
+      for (final a in rows)
+        CivicAlertItem(
+          id: a['id'],
+          issueId: a['issueId'],
+          title: a['title'],
+          locationLabel: a['locationLabel'],
+          metaLabel:
+              "${a['source']} · ${DateTime.parse(a['createdAt']).toLocal().toString().substring(0, 16)}",
+          category: IssueCategory.fromKey(a['category']),
+          isRead: a['isRead'],
+        ),
     ];
+  }
+
+  Future<void> read(String id) async {
+    await apiHelper.patch('/alerts/$id/read');
+  }
+
+  Future<void> readAll() async {
+    await apiHelper.post('/alerts/read-all');
   }
 }

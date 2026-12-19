@@ -10,11 +10,12 @@ See the [Flutter guide](frontend/README.md) and [project documentation](frontend
 
 ## Authentication
 
-Authentication requires a separately running Civic Connect API.
-Run `flutter pub get` and `flutter run` in `frontend/`. Debug builds use
-`http://10.0.2.2:4000/api` on the Android emulator and
-`http://localhost:4000/api` elsewhere. For a physical phone or a hosted API,
-pass `--dart-define=BASE_URL=https://your-host.example/api` to Flutter.
+The Flutter app uses the [Civic Connect API](https://github.com/Patel-Pal/Civic-Connect-BE) by default at
+`https://civic-connect-be-1hu4.onrender.com/api`. Check [service health](https://civic-connect-be-1hu4.onrender.com/health).
+Run `flutter pub get` and `flutter run` in `frontend/`.
+
+To use a local API instead, pass `--dart-define=BASE_URL=http://10.0.2.2:4000/api`
+on the Android emulator or `--dart-define=BASE_URL=http://localhost:4000/api` on desktop.
 Use an HTTPS endpoint for release builds.
 
 ### Accounts
@@ -35,3 +36,7 @@ JWTs expire after seven days by default. Each account keeps up to ten sessions.
 
 Run `flutter test test/screens/non_auth test/services test/screens/auth/home`
 in `frontend/` for the authentication and dashboard tests.
+
+For a read-only check of the hosted service, run `flutter test test/hosted_smoke.dart`
+from `frontend/`. The separate backend's `npm run test:flutter` uses an isolated
+database and expects the Flutter directory at `../frontend` relative to the API checkout.

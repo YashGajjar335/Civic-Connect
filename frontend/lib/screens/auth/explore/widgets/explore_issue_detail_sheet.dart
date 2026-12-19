@@ -1,3 +1,8 @@
+import 'package:civic_connect/services/auth_session.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:civic_connect/services/auth_session_cubit.dart';
+import 'package:civic_connect/screens/auth/explore/repo/explore_repo.dart';
+import 'package:civic_connect/utils/api/api_exceptions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -47,7 +52,12 @@ class _ExploreIssueDetailSheet extends StatelessWidget {
       top: false,
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: maxHeight),
-        child: BlocBuilder<ExploreCubit, ExploreState>(
+        child: BlocConsumer<ExploreCubit, ExploreState>(
+          listener: (context, state) {
+            if (state.status == ExploreLoadStatus.failure) {
+              _error(context, state.errorMessage ?? 'Sync failed');
+            }
+          },
           builder: (context, state) {
             final issue = state.allIssues
                 .where((item) => item.id == issueId)
@@ -121,7 +131,9 @@ class _ExploreIssueDetailSheet extends StatelessWidget {
                             SizedBox(width: 4.w),
                             Expanded(
                               child: Text(
-                                '${issue.address} · ${issue.formattedDistance()}',
+                                state.selectedLocation == null
+                                    ? issue.address
+                                    : '${issue.address} · ${issue.formattedDistance()}',
                                 style: ResTextStyles.caption.copyWith(
                                   fontSize: 13.sp,
                                 ),
@@ -221,6 +233,21 @@ class _ExploreIssueDetailSheet extends StatelessWidget {
                             ),
                           ],
                         ),
+                        _Verification(issue),
+                        for (final entry in issue.history)
+                          if (entry.evidence != null)
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('Repair evidence · ${entry.timeLabel}'),
+                                Image.network(
+                                  entry.evidence!,
+                                  height: 160,
+                                  errorBuilder: (_, _, _) =>
+                                      const Text('Photo unavailable'),
+                                ),
+                              ],
+                            ),
                         if (issue.history.isNotEmpty) ...[
                           SizedBox(height: 22.h),
                           Text(
@@ -338,6 +365,232 @@ class _ExploreIssueDetailSheet extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+void _error(BuildContext context, String message) {
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+}
+
+Future<void> openIssue(BuildContext context, String id) async {
+  final cubit = ExploreCubit(ExploreRepo(AuthSession.client()));
+  try {
+    await cubit.loadDetail(id);
+    if (context.mounted) {
+      await showExploreIssueDetailSheet(
+        context: context,
+        cubit: cubit,
+        issueId: id,
+      );
+    }
+  } catch (_) {
+    if (context.mounted) _error(context, 'Could not open this report.');
+  } finally {
+    await cubit.close();
+  }
+}
+
+class _Verification extends StatefulWidget {
+  final ExploreIssue issue;
+  const _Verification(this.issue);
+  @override
+  State<_Verification> createState() => _VerificationState();
+}
+
+class _VerificationState extends State<_Verification> {
+  bool busy = false;
+  Future<void> submit(
+    Map<String, dynamic> fields, {
+    bool officer = false,
+    XFile? photo,
+  }) async {
+    if (busy) return;
+    final cubit = context.read<ExploreCubit>();
+    final issue = widget.issue;
+    setState(() => busy = true);
+    try {
+      if (photo != null) {
+        fields['imageUrl'] = await AuthSession.client().uploadPhoto(
+          await photo.readAsBytes(),
+          photo.name,
+        );
+      }
+      await cubit.updateIssue(issue, fields, officer: officer);
+    } catch (e) {
+      if (mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Update failed'),
+            content: Text(
+              e is ApiException
+                  ? e.message
+                  : 'Check your connection and retry.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Close'),
+              ),
+            ],
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> edit() async {
+    final issue = widget.issue;
+    const stages = {
+      'open': 'Open',
+      'in_progress': 'In progress',
+      'repair_submitted': 'Repair submitted',
+      'unconfirmed': 'Unconfirmed',
+      'resolved': 'Resolved',
+      'disputed': 'Disputed',
+    };
+    var status = stages.keys.firstWhere(
+      (k) => IssueStatus.fromKey(k) == issue.status,
+    );
+    var team = issue.team ?? '', note = '';
+    XFile? photo;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, refresh) => AlertDialog(
+          title: Text('Update ${issue.code}'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: status,
+                  isExpanded: true,
+                  items: [
+                    for (final item in stages.entries)
+                      DropdownMenuItem(
+                        value: item.key,
+                        child: Text(item.value),
+                      ),
+                  ],
+                  onChanged: (v) => status = v!,
+                ),
+                TextFormField(
+                  initialValue: team,
+                  maxLength: 100,
+                  decoration: const InputDecoration(labelText: 'Assigned team'),
+                  onChanged: (v) => team = v.trim(),
+                ),
+                TextFormField(
+                  maxLength: 500,
+                  decoration: const InputDecoration(labelText: 'Progress note'),
+                  onChanged: (v) => refresh(() => note = v.trim()),
+                ),
+                TextButton.icon(
+                  icon: const Icon(Icons.add_a_photo_outlined),
+                  label: Text(
+                    photo == null ? 'Attach evidence' : 'Replace evidence',
+                  ),
+                  onPressed: () async {
+                    try {
+                      final file = await ImagePicker().pickImage(
+                        source: ImageSource.gallery,
+                        maxWidth: 1600,
+                        imageQuality: 80,
+                      );
+                      if (file != null && ctx.mounted) {
+                        refresh(() => photo = file);
+                      }
+                    } catch (_) {
+                      if (ctx.mounted) _error(ctx, 'Photo unavailable');
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: note.isEmpty ? null : () => Navigator.pop(ctx, true),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok == true && mounted) {
+      await submit(
+        {'status': status, 'note': note, if (team.isNotEmpty) 'team': team},
+        officer: true,
+        photo: photo,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final i = widget.issue;
+    final repair = [
+      IssueStatus.repairSubmitted,
+      IssueStatus.unconfirmed,
+    ].contains(i.status);
+    final role = context.read<AuthSessionCubit?>()?.state.user?.role;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (i.team != null) Text('Assigned to ${i.team}'),
+        if (role == 'officer' || role == 'moderator')
+          OutlinedButton(
+            onPressed: busy ? null : edit,
+            child: const Text('Update case'),
+          ),
+        if (i.category != IssueCategory.notice) ...[
+          Text('${i.confirmedCount} residents confirmed this issue'),
+          if (!i.isMine &&
+              ![
+                IssueStatus.resolved,
+                IssueStatus.disputed,
+              ].contains(i.status)) ...[
+            Text(
+              repair ? 'Has this been fixed?' : 'Have you seen this issue?',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final v
+                    in (repair
+                            ? {
+                                'fixed': 'Fixed',
+                                'still_there': 'Still there',
+                                'unsure': 'Unsure',
+                              }
+                            : {
+                                'present': 'Present',
+                                'absent': 'Absent',
+                                'unsure': 'Unsure',
+                              })
+                        .entries)
+                  ChoiceChip(
+                    label: Text(v.value),
+                    selected: i.observation == v.key,
+                    onSelected: busy
+                        ? null
+                        : (_) => submit({'answer': v.key, 'round': i.round}),
+                  ),
+              ],
+            ),
+          ],
+        ],
+        if (busy) const LinearProgressIndicator(),
+      ],
     );
   }
 }

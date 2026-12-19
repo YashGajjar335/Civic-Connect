@@ -14,6 +14,7 @@ import 'package:civic_connect/screens/auth/profile/profile.dart';
 import 'package:civic_connect/screens/auth/saved/saved.dart';
 import 'package:civic_connect/services/app_telemetry.dart';
 import 'package:civic_connect/services/auth_session.dart';
+import 'package:civic_connect/services/auth_session_cubit.dart';
 import 'package:civic_connect/utils/app_routes.dart';
 import 'package:civic_connect/widget/ui/common_loader.dart';
 
@@ -35,7 +36,8 @@ class _HomeScreenState extends State<HomeScreen> {
     'profile',
   ];
 
-  int _unreadAlertsCount = 2;
+  int _unreadAlertsCount = 0;
+  final _versions = [0, 0, 0, 0];
 
   @override
   void initState() {
@@ -55,12 +57,20 @@ class _HomeScreenState extends State<HomeScreen> {
         parameters: {'tab': _tabNames[index]},
       ),
     );
+    setState(() => _versions[index]++);
     context.read<HomeCubit>().selectTab(index);
   }
 
-  void _onReportPressed() {
+  Future<void> _onReportPressed() async {
     unawaited(AppTelemetry.logEvent('dashboard_report_open'));
-    Navigator.of(context).pushNamed(AppRoutes.report);
+    await Navigator.of(context).pushNamed(AppRoutes.report);
+    if (mounted) {
+      setState(() {
+        for (int i = 0; i < 3; i++) {
+          _versions[i]++;
+        }
+      });
+    }
   }
 
   void _onSignOutPressed() {
@@ -73,8 +83,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return BlocConsumer<HomeCubit, HomeState>(
       listener: (context, state) {
         if (state is HomeSignedOut) {
-          unawaited(AuthSession.signOut());
-          unawaited(AppTelemetry.setUserId(null));
+          final authCubit = AuthSessionCubit.maybeOf(context);
+          if (authCubit != null) {
+            unawaited(authCubit.clearSession());
+          } else {
+            unawaited(AuthSession.signOut());
+            unawaited(AppTelemetry.setUserId(null));
+          }
           Navigator.of(
             context,
           ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
@@ -91,11 +106,13 @@ class _HomeScreenState extends State<HomeScreen> {
             index: selectedIndex,
             children: [
               ExploreScreen(
+                key: ValueKey('explore-${_versions[0]}'),
                 userInitials: _initialsFor(session.name),
                 userEmail: session.email,
               ),
-              const SavedScreen(),
+              SavedScreen(key: ValueKey('saved-${_versions[1]}')),
               AlertsScreen(
+                key: ValueKey('alerts-${_versions[2]}'),
                 onUnreadCountChanged: (count) {
                   if (mounted && count != _unreadAlertsCount) {
                     setState(() => _unreadAlertsCount = count);

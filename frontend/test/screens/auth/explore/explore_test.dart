@@ -1,3 +1,9 @@
+import 'dart:convert';
+
+import 'package:civic_connect/screens/auth/explore/widgets/explore_map_view.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -91,11 +97,45 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await LocalSessionStore.instance.resetForTesting();
+    final now = DateTime(2026, 12, 18, 12, 0);
+    final payload = {
+      'issues': [
+        {
+          'id': 'ahm-101',
+          'code': 'CC-3001',
+          'title': 'Overflowing garbage bin near crossroads',
+          'description':
+              'Municipal bin beside Navrangpura bus stand has overflowed.',
+          'address': 'CG Road, Navrangpura, Ahmedabad',
+          'category': 'garbage',
+          'status': 'in_progress',
+          'latitude': 23.0348,
+          'longitude': 72.5602,
+          'reportedAt': now.subtract(const Duration(hours: 1)).toIso8601String(),
+          'supporterCount': 14,
+          'isSaved': true,
+        },
+        {
+          'id': 'ahm-107',
+          'code': 'CC-3007',
+          'title': 'Dumped construction rubble on footpath',
+          'description': 'Debris bags blocking pedestrian walkway.',
+          'address': 'Maninagar East, Ahmedabad',
+          'category': 'garbage',
+          'status': 'open',
+          'latitude': 22.9968,
+          'longitude': 72.6024,
+          'reportedAt': now.subtract(const Duration(days: 2)).toIso8601String(),
+          'supporterCount': 5,
+        },
+      ],
+    };
     repo = ExploreRepo(
-      ApiBaseHelper(),
-      useMockData: true,
+      ApiBaseHelper(
+        baseUrl: 'https://api.example.com/v1',
+        client: MockClient((_) async => http.Response(jsonEncode(payload), 200)),
+      ),
       enableOnlineGeocoding: false,
-      clock: () => DateTime(2026, 12, 18, 12, 0),
     );
   });
 
@@ -134,13 +174,20 @@ void main() {
       expect(find.text('Garbage'), findsOneWidget);
 
       // Scroll horizontal category strip to inspect remaining categories
-      await tester.drag(find.byType(ListView).first, const Offset(-260, 0));
-      await tester.pumpAndSettle();
-      expect(find.text('Water Leakage'), findsOneWidget);
-      expect(find.text('Street Lights'), findsOneWidget);
-      expect(find.text('Lighting'), findsOneWidget);
-
-      await tester.drag(find.byType(ListView).first, const Offset(260, 0));
+      for (final label in ['Water Leakage', 'Street Lights', 'Lighting']) {
+        await tester.scrollUntilVisible(
+          find.text(label),
+          170,
+          scrollable: find
+              .descendant(
+                of: find.byType(ListView).first,
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        expect(find.text(label), findsOneWidget);
+      }
+      await tester.drag(find.byType(ListView).first, const Offset(900, 0));
       await tester.pumpAndSettle();
 
       // Horizontal issue carousel card & OpenFreeMap attribution
@@ -157,6 +204,11 @@ void main() {
       );
 
       // Tap marker for Maninagar garbage report -> synchronizes carousel card
+      tester
+          .widget<ExploreMapView>(find.byType(ExploreMapView))
+          .mapController
+          .move(const LatLng(22.9968, 72.6024), 15);
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('issue-marker-ahm-107')));
       await tester.pumpAndSettle();
       expect(
@@ -181,7 +233,10 @@ void main() {
       await tester.tap(find.byType(Switch).first);
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('stub-map-night-false')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('stub-map-night-false')),
+        findsOneWidget,
+      );
 
       // Open Filter & Sort sheet and reset back to All issues
       await tester.tap(find.byTooltip('Filter and sort'));
@@ -263,6 +318,46 @@ void main() {
       expect(find.byType(CommonPermissionDialog), findsNothing);
       expect(find.text('Current location'), findsOneWidget);
       expect(find.byType(ExploreIssueCard), findsAtLeastNWidgets(1));
+    },
+  );
+
+  testWidgets(
+    'ExploreScreen shows empty reported notice when API returns zero issues',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(393, 852));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final emptyRepo = ExploreRepo(
+        ApiBaseHelper(
+          baseUrl: 'https://api.example.com/v1',
+          client: MockClient(
+            (_) async => http.Response(jsonEncode({'issues': []}), 200),
+          ),
+        ),
+        enableOnlineGeocoding: false,
+      );
+
+      await tester.pumpWidget(
+        _buildExploreTestApp(
+          locationService: _StubLocationService(
+            const LocationLookupResult(
+              status: LocationAccessStatus.granted,
+              latitude: 23.0365,
+              longitude: 72.5611,
+            ),
+          ),
+          permissionService: AppPermissionService(
+            gateway: _StubPermissionGateway()
+              ..status = AppPermissionStatus.granted,
+          ),
+          repo: emptyRepo,
+          userEmail: 'om@example.com',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nothing reported nearby yet.'), findsOneWidget);
+      expect(find.text('Refresh'), findsOneWidget);
     },
   );
 }

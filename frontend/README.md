@@ -91,7 +91,7 @@ lib/
 ### Run Locally
 ```bash
 flutter pub get
-flutter run --dart-define=BASE_URL=https://your-api-url/api
+flutter run
 ```
 
 ### Format, Analyze & Test

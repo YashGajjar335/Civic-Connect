@@ -12,6 +12,7 @@ import 'package:civic_connect/screens/non_auth/login/repo/login_repo.dart';
 import 'package:civic_connect/screens/non_auth/register/bloc/register_cubit.dart';
 import 'package:civic_connect/screens/non_auth/register/bloc/register_state.dart';
 import 'package:civic_connect/services/app_telemetry.dart';
+import 'package:civic_connect/services/auth_session_cubit.dart';
 import 'package:civic_connect/services/local_session_store.dart';
 import 'package:civic_connect/utils/app_routes.dart';
 import 'package:civic_connect/utils/constant.dart';
@@ -76,7 +77,12 @@ class _RegisterFormBodyState extends State<_RegisterFormBody> {
   }
 
   Future<void> _openDashboard(LoginSession verifiedSession) async {
-    await LocalSessionStore.instance.saveSession(verifiedSession);
+    final authCubit = AuthSessionCubit.maybeOf(context);
+    if (authCubit != null) {
+      await authCubit.setAuthenticatedSession(verifiedSession);
+    } else {
+      await LocalSessionStore.instance.saveSession(verifiedSession);
+    }
     if (!mounted) return;
 
     await Navigator.of(context).pushNamedAndRemoveUntil(

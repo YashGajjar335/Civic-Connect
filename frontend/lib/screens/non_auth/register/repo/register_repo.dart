@@ -38,12 +38,14 @@ class RegisterRepo {
     if (parsed.token.trim().isEmpty) {
       throw const FormatApiException(message: 'Missing session token.');
     }
+    final effectiveName = parsed.name == 'Resident' && normalizedName.isNotEmpty
+        ? normalizedName
+        : parsed.name;
     return LoginSession(
       email: parsed.email,
-      name: parsed.name == 'Resident' && normalizedName.isNotEmpty
-          ? normalizedName
-          : parsed.name,
+      name: effectiveName,
       token: parsed.token,
+      user: parsed.user?.copyWith(name: effectiveName),
     );
   }
 }

@@ -9,6 +9,7 @@ import 'package:civic_connect/res/res_text_styles.dart';
 import 'package:civic_connect/screens/non_auth/login/bloc/login_cubit.dart';
 import 'package:civic_connect/screens/non_auth/login/bloc/login_state.dart';
 import 'package:civic_connect/services/app_telemetry.dart';
+import 'package:civic_connect/services/auth_session_cubit.dart';
 import 'package:civic_connect/services/local_session_store.dart';
 import 'package:civic_connect/utils/app_routes.dart';
 import 'package:civic_connect/utils/constant.dart';
@@ -42,6 +43,7 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
   final _passwordController = TextEditingController();
   final _emailFocus = FocusNode();
   final _passwordFocus = FocusNode();
+  AutovalidateMode _autovalidateMode = AutovalidateMode.disabled;
 
   @override
   void initState() {
@@ -64,6 +66,11 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
   }
 
   void _onSignInPressed() {
+    if (_autovalidateMode != AutovalidateMode.onUserInteraction) {
+      setState(() {
+        _autovalidateMode = AutovalidateMode.onUserInteraction;
+      });
+    }
     if (!(_formKey.currentState?.validate() ?? false)) return;
     FocusScope.of(context).unfocus();
     unawaited(AppTelemetry.logEvent('login_attempt'));
@@ -94,7 +101,12 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
             ..hideCurrentSnackBar()
             ..showSnackBar(SnackBar(content: Text(state.message)));
         } else if (state is LoginSuccess) {
-          await LocalSessionStore.instance.saveSession(state.session);
+          final authCubit = AuthSessionCubit.maybeOf(context);
+          if (authCubit != null) {
+            await authCubit.setAuthenticatedSession(state.session);
+          } else {
+            await LocalSessionStore.instance.saveSession(state.session);
+          }
           if (!context.mounted) return;
 
           unawaited(
@@ -137,6 +149,7 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
                 ),
                 child: Form(
                   key: _formKey,
+                  autovalidateMode: _autovalidateMode,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -179,8 +192,10 @@ class _LoginFormBodyState extends State<_LoginFormBody> {
                         enabled: !isLoading,
                         textInputAction: TextInputAction.done,
                         autofillHints: const [AutofillHints.password],
-                        validator: (value) =>
-                            Validator.isEmpty(value, fieldName: 'Password'),
+                        validator: (value) => Validator.isPassword(
+                          value,
+                          minLength: AppConstants.passwordMinLength,
+                        ),
                         onFieldSubmitted: (_) => _onSignInPressed(),
                       ),
                       SizedBox(height: 14.h),

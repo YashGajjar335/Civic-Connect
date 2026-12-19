@@ -12,36 +12,84 @@ import 'package:civic_connect/utils/api/api_exceptions.dart';
 void main() {
   group('ExploreRepo', () {
     test(
-      'loads mock issues with calculated distances and toggles bookmark/support',
+      'returns empty list when API has no reported issues and toggles follow/support via API',
       () async {
-        final repo = ExploreRepo(
-          ApiBaseHelper(),
-          useMockData: true,
+        final emptyRepo = ExploreRepo(
+          ApiBaseHelper(
+            baseUrl: 'https://api.example.com/v1',
+            client: MockClient(
+              (_) async => http.Response(jsonEncode({'issues': []}), 200),
+            ),
+          ),
           enableOnlineGeocoding: false,
         );
 
-        final issues = await repo.fetchIssues(
+        final empty = await emptyRepo.fetchIssues(
           latitude: ExploreRepo.ahmedabadCenter.latitude,
           longitude: ExploreRepo.ahmedabadCenter.longitude,
         );
+        expect(empty, isEmpty);
 
-        expect(issues, isNotEmpty);
-        expect(issues.every((i) => i.distanceMeters >= 0), isTrue);
+        var isSaved = false;
+        var isSupported = false;
+        var supportCount = 3;
+        final toggleClient = MockClient((request) async {
+          if (request.url.path.endsWith('/follow')) {
+            isSaved = request.method == 'POST';
+          } else if (request.url.path.endsWith('/support')) {
+            isSupported = request.method == 'POST';
+            supportCount = isSupported ? 4 : 3;
+          }
+          return http.Response(
+            jsonEncode({
+              'issue': {
+                'id': 'api-1',
+                'code': 'CC-9001',
+                'title': 'Broken pipe on ring road',
+                'description': 'Active leakage near signal',
+                'address': 'Ring Road, Surat',
+                'category': 'water_leakage',
+                'status': 'in_progress',
+                'latitude': 21.1990,
+                'longitude': 72.7910,
+                'reportedAt': '2026-12-18T08:00:00Z',
+                'supporterCount': supportCount,
+                'isSaved': isSaved,
+                'isSupported': isSupported,
+              },
+            }),
+            200,
+          );
+        });
 
-        final first = issues.first;
-        final toggledSave = await repo.toggleBookmark(first);
-        expect(toggledSave.isSaved, !first.isSaved);
-
-        final toggledSupport = await repo.toggleSupport(toggledSave);
-        expect(toggledSupport.isSupported, !first.isSupported);
-
-        final refetched = await repo.fetchIssues(
-          latitude: ExploreRepo.ahmedabadCenter.latitude,
-          longitude: ExploreRepo.ahmedabadCenter.longitude,
+        final repo = ExploreRepo(
+          ApiBaseHelper(
+            baseUrl: 'https://api.example.com/v1',
+            client: toggleClient,
+          ),
+          enableOnlineGeocoding: false,
         );
-        final persisted = refetched.firstWhere((i) => i.id == first.id);
-        expect(persisted.isSaved, toggledSave.isSaved);
-        expect(persisted.supporterCount, toggledSupport.supporterCount);
+
+        final sample = ExploreIssue(
+          id: 'api-1',
+          code: 'CC-9001',
+          title: 'Broken pipe on ring road',
+          description: 'Active leakage near signal',
+          address: 'Ring Road, Surat',
+          category: IssueCategory.waterLeakage,
+          status: IssueStatus.inProgress,
+          latitude: 21.1990,
+          longitude: 72.7910,
+          reportedAt: DateTime.utc(2026, 12, 18, 8),
+          supporterCount: 3,
+        );
+
+        final saved = await repo.toggleBookmark(sample);
+        expect(saved.isSaved, isTrue);
+
+        final supported = await repo.toggleSupport(saved);
+        expect(supported.isSupported, isTrue);
+        expect(supported.supporterCount, 4);
       },
     );
 
@@ -74,7 +122,6 @@ void main() {
 
         final repo = ExploreRepo(
           ApiBaseHelper(baseUrl: 'https://api.example.com/v1', client: client),
-          useMockData: false,
         );
 
         final parsed = await repo.fetchIssues(
@@ -93,7 +140,6 @@ void main() {
             baseUrl: 'https://api.example.com/v1',
             client: failingClient,
           ),
-          useMockData: false,
         );
         expect(
           () => failingRepo.fetchIssues(latitude: 21.1986, longitude: 72.7906),

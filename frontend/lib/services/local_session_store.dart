@@ -17,11 +17,16 @@ class LocalSessionStore {
   static const String _sessionKey =
       'civic_connect.active_session.'
       '${String.fromEnvironment("BASE_URL", defaultValue: "local")}';
+  static const String _isLoggedInKey = 'civic_connect.is_logged_in';
+  static const String _userProfileKey = 'civic_connect.user_profile';
   static const String _locationPrefix = 'civic_connect.explore_location_';
 
   String? _memorySessionJson;
 
   bool get hasActiveSession => _memorySessionJson != null;
+
+  /// Synchronous check indicating whether an active session is loaded in memory.
+  bool get isLoggedIn => hasActiveSession;
   final Map<String, String> _memoryLocations = <String, String>{};
 
   String _locationKey(String email) =>
@@ -29,40 +34,65 @@ class LocalSessionStore {
 
   static const _storage = FlutterSecureStorage();
 
+  /// Persists the full [LoginSession] model (`token` + complete `user`) to
+  /// secure storage and stores the `isLoggedIn` flag and user profile metadata.
   Future<void> saveSession(LoginSession session) async {
-    if (session.token.isEmpty) return;
-    final encoded = jsonEncode({
-      'token': session.token,
-      'name': session.name,
-      'email': session.email.trim().toLowerCase(),
-    });
+    if (!session.isLoggedIn) return;
+    final encoded = jsonEncode(session.toJson());
     _memorySessionJson = encoded;
     try {
       await _storage.write(key: _sessionKey, value: encoded);
     } catch (_) {
       // Devices without secure storage keep only the in-memory session.
     }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_isLoggedInKey, true);
+      await prefs.setString(
+        _userProfileKey,
+        jsonEncode(session.resolvedUser.toJson()),
+      );
+    } catch (_) {
+      // Preferences may be unavailable in isolated test bindings.
+    }
   }
 
+  /// Restores the full stored [LoginSession] (including [AuthUserModel]), or
+  /// returns `null` when no valid session exists.
   Future<LoginSession?> getSession() async {
     try {
       final raw = _memorySessionJson ?? await _storage.read(key: _sessionKey);
       if (raw == null) return null;
       final data = jsonDecode(raw) as Map<String, dynamic>;
       final session = LoginSession.fromJson(data, fallbackEmail: '');
-      if (session.email.isEmpty || session.token.isEmpty) return null;
+      if (!session.isLoggedIn) return null;
+      _memorySessionJson ??= jsonEncode(session.toJson());
       return session;
     } catch (_) {
       return null;
     }
   }
 
+  /// Returns whether a valid persisted session + `isLoggedIn` marker exists.
+  Future<bool> readIsLoggedIn() async {
+    final session = await getSession();
+    return session?.isLoggedIn ?? false;
+  }
+
+  /// Clears stored session credentials and logged-in state.
   Future<void> clearSession() async {
     _memorySessionJson = null;
     try {
       await _storage.delete(key: _sessionKey);
     } catch (_) {
       // Storage may be unavailable on this platform.
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_isLoggedInKey);
+      await prefs.remove(_userProfileKey);
+    } catch (_) {
+      // Ignore storage failures.
     }
   }
 
@@ -152,6 +182,8 @@ class LocalSessionStore {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('civic_connect.active_session');
+      await prefs.remove(_isLoggedInKey);
+      await prefs.remove(_userProfileKey);
       final keys = prefs
           .getKeys()
           .where((k) => k.startsWith(_locationPrefix))

@@ -167,14 +167,7 @@ class ReportCubit extends Cubit<ReportState> {
           ),
         );
       }
-    } on ApiException catch (e, stackTrace) {
-      unawaited(
-        AppTelemetry.recordError(
-          e,
-          stackTrace,
-          reason: 'Report submit API exception (${e.statusCode ?? 'unknown'})',
-        ),
-      );
+    } on ApiException catch (e) {
       if (!isClosed) {
         emit(
           state.copyWith(

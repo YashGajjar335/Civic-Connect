@@ -1,4 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,11 +40,49 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       await LocalSessionStore.instance.resetForTesting();
       fixedNow = DateTime(2026, 12, 18, 12, 0);
+      final payload = {
+        'issues': [
+          {
+            'id': 'ahm-101',
+            'code': 'CC-3001',
+            'title': 'Overflowing garbage bin near crossroads',
+            'description': 'Municipal bin overflowed.',
+            'address': 'CG Road, Navrangpura, Ahmedabad',
+            'category': 'garbage',
+            'status': 'in_progress',
+            'latitude': 23.0348,
+            'longitude': 72.5602,
+            'reportedAt': fixedNow
+                .subtract(const Duration(hours: 1))
+                .toIso8601String(),
+            'supporterCount': 14,
+            'isSaved': true,
+          },
+          {
+            'id': 'ahm-103',
+            'code': 'CC-3003',
+            'title': 'Streetlight out near Vastrapur Lake',
+            'description': 'Two poles unlit after dusk.',
+            'address': 'Vastrapur Lake Promenade, Ahmedabad',
+            'category': 'street_lights',
+            'status': 'repair_submitted',
+            'latitude': 23.0384,
+            'longitude': 72.5299,
+            'reportedAt': fixedNow
+                .subtract(const Duration(hours: 3))
+                .toIso8601String(),
+            'supporterCount': 8,
+          },
+        ],
+      };
       repo = ExploreRepo(
-        ApiBaseHelper(),
-        useMockData: true,
+        ApiBaseHelper(
+          baseUrl: 'https://api.example.com/v1',
+          client: MockClient(
+            (_) async => http.Response(jsonEncode(payload), 200),
+          ),
+        ),
         enableOnlineGeocoding: false,
-        clock: () => fixedNow,
       );
     });
 
@@ -166,6 +208,36 @@ void main() {
       cubit.resetFilters();
       expect(cubit.state.selectedCategory, IssueCategory.all);
       expect(cubit.state.activeFilterCount, 0);
+      await cubit.close();
+    });
+
+    test('remains empty with ready status when API returns zero issues', () async {
+      final emptyRepo = ExploreRepo(
+        ApiBaseHelper(
+          baseUrl: 'https://api.example.com/v1',
+          client: MockClient(
+            (_) async => http.Response(jsonEncode({'issues': []}), 200),
+          ),
+        ),
+        enableOnlineGeocoding: false,
+      );
+      final cubit = ExploreCubit(
+        emptyRepo,
+        locationService: _FakeLocationService(
+          const LocationLookupResult(
+            status: LocationAccessStatus.granted,
+            latitude: 23.0365,
+            longitude: 72.5611,
+          ),
+        ),
+        clock: () => fixedNow,
+      );
+
+      await cubit.initialize();
+
+      expect(cubit.state.status, ExploreLoadStatus.ready);
+      expect(cubit.state.allIssues, isEmpty);
+      expect(cubit.state.visibleIssues, isEmpty);
       await cubit.close();
     });
   });

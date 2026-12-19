@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:civic_connect/utils/api/api_const.dart';
 import 'package:civic_connect/utils/api/api_exceptions.dart';
 import 'package:civic_connect/utils/api/api_response.dart';
+import 'package:civic_connect/utils/app_logger.dart';
 
 /// Callback providing the current authentication token, if any.
 typedef TokenProvider = FutureOr<String?> Function();
@@ -157,6 +158,49 @@ class ApiBaseHelper {
     return resolved.replace(queryParameters: stringParams);
   }
 
+  Future<String> uploadPhoto(List<int> bytes, String filename) async {
+    final transport = client ?? http.Client();
+    try {
+      final request = http.MultipartRequest('POST', buildUri('/uploads'));
+      final token = await tokenProvider?.call();
+      if (token != null) request.headers['Authorization'] = 'Bearer $token';
+      request.files.add(
+        http.MultipartFile.fromBytes('photo', bytes, filename: filename),
+      );
+      final stream = await transport.send(request).timeout(timeout);
+      final response = await http.Response.fromStream(stream).timeout(timeout);
+      final result = _handleResponse(
+        statusCode: response.statusCode,
+        rawBody: response.body,
+        headers: response.headers,
+      );
+      return ApiConst.authData(result.data)['imageUrl'] as String;
+    } finally {
+      if (client == null) transport.close();
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> pages(
+    String path,
+    String field, {
+    Map<String, dynamic> query = const {},
+  }) async {
+    final rows = <Map<String, dynamic>>[];
+    for (var page = 1; ; page++) {
+      final result = await get(
+        path,
+        queryParameters: {...query, 'page': page, 'limit': 100},
+      );
+      final data = ApiConst.authData(result.data);
+      final rawList = data[field];
+      final items = rawList is List
+          ? rawList.whereType<Map<String, dynamic>>().toList()
+          : const <Map<String, dynamic>>[];
+      rows.addAll(items);
+      if (data['hasMore'] != true || items.isEmpty) return rows;
+    }
+  }
+
   Future<ApiResponse<dynamic>> _send({
     required String method,
     required String endpoint,
@@ -167,8 +211,9 @@ class ApiBaseHelper {
   }) async {
     final ownsClient = this.client == null;
     final client = this.client ?? http.Client();
+    final stopwatch = Stopwatch()..start();
+    final uri = buildUri(endpoint, queryParameters);
     try {
-      final uri = buildUri(endpoint, queryParameters);
       final token = requiresAuth ? await tokenProvider?.call() : null;
       final mergedHeaders = <String, String>{
         ...ApiConst.defaultHeaders(token: token),
@@ -191,6 +236,12 @@ class ApiBaseHelper {
         _ => throw UnsupportedError('Unsupported HTTP method: $method'),
       }.timeout(timeout);
 
+      AppLogger.info(
+        '<-- ${response.statusCode} $method $uri (${stopwatch.elapsedMilliseconds}ms)\n'
+        '',
+        tag: 'API',
+      );
+
       return _handleResponse(
         statusCode: response.statusCode,
         rawBody: response.body,
@@ -199,8 +250,18 @@ class ApiBaseHelper {
     } on ApiException {
       rethrow;
     } on TimeoutException catch (e) {
+      AppLogger.error(
+        '<-- TIMEOUT $method $uri (${stopwatch.elapsedMilliseconds}ms)',
+        error: e,
+        tag: 'API',
+      );
       throw RequestTimeoutException(details: e);
     } on http.ClientException catch (e) {
+      AppLogger.error(
+        '<-- NETWORK ERROR $method $uri (${stopwatch.elapsedMilliseconds}ms)',
+        error: e,
+        tag: 'API',
+      );
       throw NetworkException(
         message: e.message.isNotEmpty
             ? e.message
@@ -208,13 +269,24 @@ class ApiBaseHelper {
         details: e,
       );
     } on FormatException catch (e) {
+      AppLogger.error(
+        '<-- FORMAT ERROR $method $uri (${stopwatch.elapsedMilliseconds}ms)',
+        error: e,
+        tag: 'API',
+      );
       throw FormatApiException(details: e);
     } catch (e) {
+      AppLogger.error(
+        '<-- ERROR $method $uri (${stopwatch.elapsedMilliseconds}ms)',
+        error: e,
+        tag: 'API',
+      );
       throw UnknownApiException(
         message: 'Unexpected error while communicating with server.',
         details: e,
       );
     } finally {
+      stopwatch.stop();
       if (ownsClient) {
         client.close();
       }

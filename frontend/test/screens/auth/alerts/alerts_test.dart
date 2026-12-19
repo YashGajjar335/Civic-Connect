@@ -1,3 +1,4 @@
+import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,7 +29,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(393, 852));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      final repo = AlertsRepo(ApiBaseHelper());
+      final repo = TestAlerts();
       await tester.pumpWidget(_wrapAlertsApp(repo));
       await tester.pumpAndSettle();
 
@@ -37,7 +38,7 @@ void main() {
       expect(find.text('New pothole nearby'), findsOneWidget);
       expect(find.text('Bin cleanup in progress'), findsOneWidget);
       expect(find.text('Can you check the new lamp?'), findsOneWidget);
-      expect(find.text('Alerts are simulated on this device.'), findsOneWidget);
+      expect(find.text('Tap an alert to view the issue.'), findsOneWidget);
 
       await tester.tap(find.text('New pothole nearby'));
       await tester.pumpAndSettle();
@@ -56,4 +57,28 @@ void main() {
       expect(find.text('All caught up'), findsOneWidget);
     },
   );
+}
+
+class TestAlerts extends AlertsRepo {
+  TestAlerts() : super(ApiBaseHelper());
+  @override
+  Future<List<CivicAlertItem>> fetchAlerts() async => [
+    for (final title in [
+      'New pothole nearby',
+      'Bin cleanup in progress',
+      'Can you check the new lamp?',
+    ])
+      CivicAlertItem(
+        id: title,
+        title: title,
+        isRead: title.startsWith('Bin'),
+        locationLabel: 'Home',
+        metaLabel: 'Today',
+        category: IssueCategory.garbage,
+      ),
+  ];
+  @override
+  Future<void> read(String id) async {}
+  @override
+  Future<void> readAll() async {}
 }

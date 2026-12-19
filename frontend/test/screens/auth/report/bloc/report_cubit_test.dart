@@ -34,8 +34,30 @@ class _FakeCameraService implements ReportCameraService {
   Future<CapturedIssuePhoto?> capturePhoto() async => nextPhoto;
 }
 
+class _StubReportRepo extends ReportRepo {
+  _StubReportRepo() : super(ApiBaseHelper());
+
+  @override
+  Future<SubmittedIssueReport> submitIssue({
+    required ReportIssueCategory category,
+    required String title,
+    required String description,
+    required ReportLocationSelection location,
+    required CapturedIssuePhoto photo,
+  }) async {
+    return SubmittedIssueReport(
+      code: 'CC-2001',
+      category: category,
+      title: title.trim(),
+      description: description.trim(),
+      location: location,
+      photo: photo,
+    );
+  }
+}
+
 class _FailingReportRepo extends ReportRepo {
-  _FailingReportRepo() : super(ApiBaseHelper(), useMockData: true);
+  _FailingReportRepo() : super(ApiBaseHelper());
 
   @override
   Future<SubmittedIssueReport> submitIssue({
@@ -52,7 +74,7 @@ class _FailingReportRepo extends ReportRepo {
 void main() {
   group('ReportCubit', () {
     test('handles map location picking, step changes, photo capture/remove, and submit', () async {
-      final repo = ReportRepo(ApiBaseHelper(), useMockData: true);
+      final repo = _StubReportRepo();
       final cubit = ReportCubit(
         repo,
         locationService: _FakeLocationService(

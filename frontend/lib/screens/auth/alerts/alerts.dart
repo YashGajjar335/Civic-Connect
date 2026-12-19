@@ -1,3 +1,5 @@
+import 'package:civic_connect/screens/auth/explore/widgets/explore_issue_detail_sheet.dart';
+import 'package:civic_connect/services/auth_session.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -10,7 +12,7 @@ import 'package:civic_connect/screens/auth/alerts/bloc/alerts_cubit.dart';
 import 'package:civic_connect/screens/auth/alerts/bloc/alerts_state.dart';
 import 'package:civic_connect/screens/auth/alerts/repo/alerts_repo.dart';
 import 'package:civic_connect/services/app_telemetry.dart';
-import 'package:civic_connect/utils/api/api_base_helper.dart';
+
 import 'package:civic_connect/widget/ui/common_loader.dart';
 
 /// Dashboard tab screen showing location-matched and followed civic issue alerts.
@@ -34,7 +36,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
   @override
   void initState() {
     super.initState();
-    _cubit = AlertsCubit(widget.repo ?? AlertsRepo(ApiBaseHelper()))
+    _cubit = AlertsCubit(widget.repo ?? AlertsRepo(AuthSession.client()))
       ..initialize();
     unawaited(
       AppTelemetry.logScreenView(
@@ -56,7 +58,9 @@ class _AlertsScreenState extends State<AlertsScreen> {
       value: _cubit,
       child: BlocConsumer<AlertsCubit, AlertsState>(
         listener: (context, state) {
-          widget.onUnreadCountChanged?.call(state.unreadCount);
+          widget.onUnreadCountChanged?.call(
+            _cubit.quiet ? 0 : state.unreadCount,
+          );
         },
         builder: (context, state) {
           return Scaffold(
@@ -77,9 +81,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   icon: Icon(
                     Icons.tune,
                     size: 21.r,
-                    color: state.unreadOnly
-                        ? ResColors.primary
-                        : ResColors.ink,
+                    color: state.unreadOnly ? ResColors.primary : ResColors.ink,
                   ),
                 ),
               ],
@@ -88,12 +90,21 @@ class _AlertsScreenState extends State<AlertsScreen> {
                 child: Container(height: 1.h, color: ResColors.line),
               ),
             ),
-            body: state.status == AlertsLoadStatus.loading
+            body: state.status == AlertsLoadStatus.failure
+                ? Center(
+                    child: TextButton(
+                      onPressed: _cubit.initialize,
+                      child: const Text('Could not sync alerts. Retry'),
+                    ),
+                  )
+                : state.status == AlertsLoadStatus.loading
                 ? const Center(child: CommonLoader())
                 : ListView(
                     padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 28.h),
                     children: [
-                      Row(
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
                             state.unreadCount > 0
@@ -104,7 +115,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                               color: ResColors.slate,
                             ),
                           ),
-                          const Spacer(),
+
                           TextButton.icon(
                             onPressed: state.unreadCount > 0
                                 ? _cubit.markAllRead
@@ -133,7 +144,7 @@ class _AlertsScreenState extends State<AlertsScreen> {
                         ...state.visibleItems.map(_buildAlertRow),
                       SizedBox(height: 14.h),
                       Text(
-                        'Alerts are simulated on this device.',
+                        'Tap an alert to view the issue.',
                         style: ResTextStyles.caption.copyWith(
                           fontSize: 12.5.sp,
                           color: ResColors.slate,
@@ -153,7 +164,12 @@ class _AlertsScreenState extends State<AlertsScreen> {
       mainAxisSize: MainAxisSize.min,
       children: [
         InkWell(
-          onTap: () => _cubit.markRead(item.id),
+          onTap: () async {
+            await _cubit.markRead(item.id);
+            if (mounted && item.issueId.isNotEmpty) {
+              await openIssue(context, item.issueId);
+            }
+          },
           borderRadius: BorderRadius.circular(12.r),
           child: Padding(
             padding: EdgeInsets.symmetric(vertical: 12.h),

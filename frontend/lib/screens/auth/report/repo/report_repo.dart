@@ -1,20 +1,14 @@
 import 'package:civic_connect/screens/auth/report/models/report_models.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/api/api_const.dart';
+import 'package:image_picker/image_picker.dart';
 
 /// Repository handling civic issue creation for `ReportScreen`.
 class ReportRepo {
   final ApiBaseHelper _apiHelper;
-  final bool? _useMockOverride;
 
   /// Creates a [ReportRepo] backed by [_apiHelper].
-  ReportRepo(this._apiHelper, {bool? useMockData})
-    : _useMockOverride = useMockData;
-
-  bool get _useMockData =>
-      _useMockOverride ??
-      (_apiHelper.client == null &&
-          _apiHelper.baseUrl == ApiConst.placeholderBaseUrl);
+  ReportRepo(this._apiHelper);
 
   /// Submits a newly reported civic issue with location, category, title,
   /// description, and camera photo metadata.
@@ -28,18 +22,10 @@ class ReportRepo {
     final normalizedTitle = title.trim();
     final normalizedDescription = description.trim();
 
-    if (_useMockData) {
-      final suffix = 1080 + (DateTime.now().millisecond % 900);
-      return SubmittedIssueReport(
-        code: 'CC-$suffix',
-        category: category,
-        title: normalizedTitle,
-        description: normalizedDescription,
-        location: location,
-        photo: photo,
-      );
-    }
-
+    final imageUrl = await _apiHelper.uploadPhoto(
+      await XFile(photo.path).readAsBytes(),
+      photo.name,
+    );
     final response = await _apiHelper.post(
       ApiConst.issues,
       body: {
@@ -49,16 +35,11 @@ class ReportRepo {
         'latitude': location.latitude,
         'longitude': location.longitude,
         'locationLabel': location.label,
-        'photoPath': photo.path,
-        'photoName': photo.name,
+        'imageUrl': imageUrl,
       },
     );
 
-    final data = response.data;
-    final code = data is Map<String, dynamic>
-        ? (data['code']?.toString() ?? 'CC-NEW')
-        : 'CC-NEW';
-
+    final code = ApiConst.authData(response.data)['code'] as String;
     return SubmittedIssueReport(
       code: code,
       category: category,

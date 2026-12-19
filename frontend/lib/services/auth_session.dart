@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:civic_connect/screens/non_auth/login/repo/login_repo.dart';
 import 'package:civic_connect/services/local_session_store.dart';
@@ -11,11 +10,10 @@ abstract final class AuthSession {
 
   static String get baseUrl {
     const configured = String.fromEnvironment('BASE_URL');
-    if (configured.isNotEmpty && configured != ApiConst.placeholderBaseUrl) {
+    if (configured.isNotEmpty) {
       return configured;
     }
-    final android = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-    return 'http://${android ? "10.0.2.2" : "localhost"}:4000/api';
+    return ApiConst.baseUrl;
   }
 
   static ApiBaseHelper client({String? token}) => ApiBaseHelper(
@@ -42,17 +40,23 @@ abstract final class AuthSession {
         return null;
       }
       final session = LoginSession.fromJson({
-        ...user,
         'token': saved.token,
+        'user': {
+          ...?saved.user?.toJson(),
+          ...user,
+        },
       }, fallbackEmail: saved.email);
       await _store.saveSession(session);
       return session;
     } on UnauthorizedException {
       await _store.clearSession();
+      return null;
     } on ApiException {
-      // Keep the credential for retry after transient connectivity errors.
+      // Keep the verified local session available across transient network
+      // timeouts or offline launches; /auth/me 401 still signs out cleanly.
+      await _store.saveSession(saved);
+      return saved;
     }
-    return null;
   }
 
   static Future<void> signOut({ApiBaseHelper? api}) async {
