@@ -122,8 +122,8 @@ void main() {
           'code': 'CC-3007',
           'voting': {
             'activeUsers': 60,
-            'percent': 30,
-            'required': 18,
+            'percent': 50,
+            'required': 30,
             'eligible': true,
             'reopens': 0,
             'reopenLimit': 3,
@@ -146,9 +146,41 @@ void main() {
     repo = ExploreRepo(
       ApiBaseHelper(
         baseUrl: 'https://api.example.com/v1',
-        client: MockClient(
-          (_) async => http.Response(jsonEncode(payload), 200),
-        ),
+        client: MockClient((request) async {
+          if (request.url.path.endsWith('/community')) {
+            return http.Response(
+              jsonEncode({
+                'data': {
+                  'comments': [
+                    {
+                      'id': '1',
+                      'name': 'Asha',
+                      'at': now.toIso8601String(),
+                      'text': 'Still here',
+                      'likes': 5,
+                      'liked': false,
+                      'isMine': false,
+                    },
+                  ],
+                  'total': 1,
+                  'hasMore': false,
+                  'impact': {
+                    'responses': 10,
+                    'mine': [],
+                    'percentages': {
+                      'life': 20,
+                      'movement': 70,
+                      'severity': 40,
+                      'people': 60,
+                    },
+                  },
+                },
+              }),
+              200,
+            );
+          }
+          return http.Response(jsonEncode(payload), 200);
+        }),
       ),
       enableOnlineGeocoding: false,
     );
@@ -237,9 +269,17 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Dumped construction rubble on footpath'), findsWidgets);
-      expect(find.text('Community voting'), findsOneWidget);
-      expect(find.text('0 of 18 confirmations needed (30%)'), findsOneWidget);
-      expect(find.text('60 eligible residents within 500 m'), findsOneWidget);
+      expect(find.text('I can confirm'), findsOneWidget);
+      expect(find.text('Incorrect report'), findsOneWidget);
+      expect(find.text('Already resolved'), findsOneWidget);
+      expect(find.text('Unable to verify'), findsOneWidget);
+      expect(find.textContaining('30 required'), findsOneWidget);
+      expect(find.text('Community Impact'), findsOneWidget);
+      expect(find.text('Incident History'), findsOneWidget);
+      expect(find.text('Comments (1)'), findsOneWidget);
+      expect(find.text('Still here'), findsOneWidget);
+      expect(find.text('70%'), findsOneWidget);
+      expect(find.byTooltip('Send comment'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.arrow_back));
       await tester.pumpAndSettle();
 

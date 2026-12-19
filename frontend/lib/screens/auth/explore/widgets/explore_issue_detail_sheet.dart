@@ -7,386 +7,50 @@ import 'package:civic_connect/screens/auth/explore/repo/explore_repo.dart';
 import 'package:civic_connect/utils/api/api_exceptions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-import 'package:civic_connect/res/res_colors.dart';
-import 'package:civic_connect/res/res_fonts.dart';
-import 'package:civic_connect/res/res_text_styles.dart';
 import 'package:civic_connect/screens/auth/explore/bloc/explore_cubit.dart';
 import 'package:civic_connect/screens/auth/explore/bloc/explore_state.dart';
 import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
-import 'package:civic_connect/screens/auth/explore/widgets/explore_issue_card.dart';
-import 'package:civic_connect/screens/auth/explore/widgets/issue_severity_badge.dart';
 
-/// Opens the detailed civic issue bottom sheet matching the reference prototype
-/// (`Category · Code`, bookmark button, address & distance, thumbnail, status,
-/// description, support/bookmark actions, and Issue history timeline).
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:civic_connect/utils/api/api_const.dart';
+
+part 'incident_community.dart';
+part 'incident_vote.dart';
+
+const _purple = Color(0xff7045ed);
+const _ink = Color(0xff16182f);
+const _muted = Color(0xff60647b);
+const _line = Color(0xffe6e6f1);
+
 Future<void> showExploreIssueDetailSheet({
   required BuildContext context,
   required ExploreCubit cubit,
   required String issueId,
-}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: ResColors.white,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(
-        top: Radius.circular(ResFonts.radiusDialog.r),
-      ),
-    ),
-    builder: (_) => BlocProvider.value(
-      value: cubit,
-      child: _ExploreIssueDetailSheet(issueId: issueId),
-    ),
-  );
-}
-
-class _ExploreIssueDetailSheet extends StatelessWidget {
-  final String issueId;
-
-  const _ExploreIssueDetailSheet({required this.issueId});
-
-  @override
-  Widget build(BuildContext context) {
-    final maxHeight = MediaQuery.sizeOf(context).height * 0.86;
-
-    return SafeArea(
-      top: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        child: BlocConsumer<ExploreCubit, ExploreState>(
-          listener: (context, state) {
-            if (state.status == ExploreLoadStatus.failure) {
-              _error(context, state.errorMessage ?? 'Sync failed');
-            }
-          },
+}) async {
+  final role = context.read<AuthSessionCubit?>()?.state.user?.role;
+  await Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => BlocProvider.value(
+        value: cubit,
+        child: BlocBuilder<ExploreCubit, ExploreState>(
           builder: (context, state) {
             final issue = state.allIssues
-                .where((item) => item.id == issueId)
+                .where((v) => v.id == issueId)
                 .firstOrNull;
             if (issue == null) {
-              return const SizedBox.shrink();
+              return Scaffold(
+                appBar: AppBar(),
+                body: const Center(child: Text('Incident unavailable')),
+              );
             }
-
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(8.w, 10.h, 8.w, 6.h),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => Navigator.of(context).pop(),
-                        icon: Icon(
-                          Icons.arrow_back,
-                          size: 22.r,
-                          color: ResColors.ink,
-                        ),
-                      ),
-                      Expanded(
-                        child: Text(
-                          '${issue.category.label} · ${issue.code}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: ResTextStyles.caption.copyWith(
-                            fontSize: 13.sp,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => context
-                            .read<ExploreCubit>()
-                            .toggleBookmark(issue.id),
-                        icon: Icon(
-                          issue.isSaved
-                              ? Icons.bookmark
-                              : Icons.bookmark_border,
-                          size: 22.r,
-                          color: issue.isSaved
-                              ? ResColors.primary
-                              : ResColors.slate,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Divider(height: 1.h, color: ResColors.line),
-                Flexible(
-                  child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          issue.title,
-                          style: ResTextStyles.h1.copyWith(fontSize: 21.sp),
-                        ),
-                        SizedBox(height: 6.h),
-                        Row(
-                          children: [
-                            Icon(
-                              Icons.location_on_outlined,
-                              size: 16.r,
-                              color: ResColors.slate,
-                            ),
-                            SizedBox(width: 4.w),
-                            Expanded(
-                              child: Text(
-                                state.selectedLocation == null
-                                    ? issue.address
-                                    : '${issue.address} · ${issue.formattedDistance()}',
-                                style: ResTextStyles.caption.copyWith(
-                                  fontSize: 13.sp,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 16.h),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ExploreIssueThumbnail(issue: issue, size: 96.r),
-                            SizedBox(width: 14.w),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: 10.w,
-                                      vertical: 4.h,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: issue.status.backgroundColor,
-                                      borderRadius: BorderRadius.circular(20.r),
-                                    ),
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Container(
-                                          width: 6.r,
-                                          height: 6.r,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: issue.status.accentColor,
-                                          ),
-                                        ),
-                                        SizedBox(width: 6.w),
-                                        Text(
-                                          issue.status.label,
-                                          style: ResTextStyles.caption.copyWith(
-                                            fontSize: 12.sp,
-                                            fontWeight: FontWeight.w600,
-                                            color: issue.status.textColor,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  SizedBox(height: 8.h),
-                                  Text(
-                                    issue.description,
-                                    style: ResTextStyles.body.copyWith(
-                                      fontSize: 13.5.sp,
-                                      color: ResColors.ink,
-                                    ),
-                                  ),
-                                  SizedBox(height: 6.h),
-                                  Text(
-                                    '${issue.formattedReportedTime()} · Anonymous report',
-                                    style: ResTextStyles.caption.copyWith(
-                                      fontSize: 12.sp,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 16.h),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _buildActionPill(
-                                icon: issue.isSaved
-                                    ? Icons.bookmark
-                                    : Icons.bookmark_border,
-                                label: issue.isSaved ? 'Following' : 'Follow',
-                                active: issue.isSaved,
-                                onTap: () => context
-                                    .read<ExploreCubit>()
-                                    .toggleBookmark(issue.id),
-                              ),
-                            ),
-                            SizedBox(width: 10.w),
-                            Expanded(
-                              child: _buildActionPill(
-                                icon: issue.isSupported
-                                    ? Icons.thumb_up
-                                    : Icons.thumb_up_outlined,
-                                label: 'Support (${issue.supporterCount})',
-                                active: issue.isSupported,
-                                onTap: () => context
-                                    .read<ExploreCubit>()
-                                    .toggleSupport(issue.id),
-                              ),
-                            ),
-                          ],
-                        ),
-                        _Verification(issue),
-                        for (final entry in issue.history)
-                          if (entry.evidence != null)
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('${entry.title} · ${entry.timeLabel}'),
-                                if (entry.evidence!.endsWith('.mp4'))
-                                  TextButton.icon(
-                                    onPressed: () async {
-                                      final uri = Uri.parse(entry.evidence!);
-                                      if (!await launchUrl(
-                                            uri,
-                                            mode:
-                                                LaunchMode.externalApplication,
-                                          ) &&
-                                          context.mounted) {
-                                        _error(context, 'Could not open video');
-                                      }
-                                    },
-                                    icon: const Icon(Icons.play_circle_outline),
-                                    label: const Text('View video'),
-                                  )
-                                else
-                                  Image.network(
-                                    entry.evidence!,
-                                    height: 160,
-                                    errorBuilder: (_, _, _) =>
-                                        const Text('Photo unavailable'),
-                                  ),
-                              ],
-                            ),
-                        if (issue.history.isNotEmpty) ...[
-                          SizedBox(height: 22.h),
-                          Text(
-                            'Issue history',
-                            style: ResTextStyles.h3.copyWith(fontSize: 16.sp),
-                          ),
-                          SizedBox(height: 12.h),
-                          ...issue.history.map(_buildHistoryRow),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            );
+            return _IncidentPage(issue, role);
           },
         ),
       ),
-    );
-  }
-
-  Widget _buildActionPill({
-    required IconData icon,
-    required String label,
-    required bool active,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(24.r),
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: 10.h, horizontal: 12.w),
-        decoration: BoxDecoration(
-          color: active ? ResColors.primarySoft : ResColors.fieldBg,
-          borderRadius: BorderRadius.circular(24.r),
-          border: Border.all(
-            color: active
-                ? ResColors.primary.withValues(alpha: 0.3)
-                : ResColors.line,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 17.r,
-              color: active ? ResColors.primary : ResColors.ink,
-            ),
-            SizedBox(width: 6.w),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: ResTextStyles.button.copyWith(
-                  fontSize: 13.sp,
-                  color: active ? ResColors.primary : ResColors.ink,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHistoryRow(IssueHistoryEntry entry) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 12.h),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.only(top: 5.h),
-            child: Container(
-              width: 8.r,
-              height: 8.r,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: entry.isCurrent
-                    ? ResColors.primary
-                    : ResColors.inputBorder,
-              ),
-            ),
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        entry.title,
-                        style: ResTextStyles.fieldLabel.copyWith(
-                          fontSize: 13.5.sp,
-                        ),
-                      ),
-                    ),
-                    Text(
-                      entry.timeLabel,
-                      style: ResTextStyles.caption.copyWith(fontSize: 12.sp),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  entry.description,
-                  style: ResTextStyles.caption.copyWith(fontSize: 12.5.sp),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+    ),
+  );
 }
 
 void _error(BuildContext context, String message) {
@@ -411,19 +75,21 @@ Future<void> openIssue(BuildContext context, String id) async {
   }
 }
 
-class _Verification extends StatefulWidget {
+class _IncidentPage extends StatefulWidget {
   final ExploreIssue issue;
-  const _Verification(this.issue);
+  final String? role;
+  const _IncidentPage(this.issue, this.role);
   @override
-  State<_Verification> createState() => _VerificationState();
+  State<_IncidentPage> createState() => _IncidentPageState();
 }
 
-class _VerificationState extends State<_Verification> {
+class _IncidentPageState extends State<_IncidentPage> {
   Timer? timer;
   bool refreshing = false;
   @override
   void initState() {
     super.initState();
+    unawaited(loadCommunity());
     timer = Timer.periodic(const Duration(seconds: 30), (_) async {
       if (!mounted || busy || refreshing || widget.issue.voting == null) return;
       final data = widget.issue.voting!;
@@ -444,6 +110,7 @@ class _VerificationState extends State<_Verification> {
 
   @override
   void dispose() {
+    message.dispose();
     timer?.cancel();
     super.dispose();
   }
@@ -531,65 +198,6 @@ class _VerificationState extends State<_Verification> {
         'reopen': true,
       }, photo: file);
     }
-  }
-
-  Widget votingPanel(ExploreIssue issue, String? role) {
-    final v = issue.voting!;
-    final requiredVotes = v['required'] as int;
-    final end = DateTime.tryParse(v['endsAt'] ?? '')?.toLocal();
-    final next = DateTime.tryParse(v['reopenAt'] ?? '')?.toLocal();
-    final left = end?.difference(DateTime.now());
-    final limit = v['reopens'] >= v['reopenLimit'];
-    final open = v['result'] == null && left != null && left.inSeconds > 0;
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(switch (v['result']) {
-              'verified' => 'Community verified',
-              'disputed' => 'Disputed',
-              'unconfirmed' => 'Unconfirmed',
-              'superseded' => issue.status.label,
-              null when next != null => issue.status.label,
-              _ => open ? 'Community voting' : 'Voting closed',
-            }, style: Theme.of(context).textTheme.titleMedium),
-            Text("${v['activeUsers']} eligible residents within 500 m"),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(
-              value: (issue.confirmedCount / requiredVotes).clamp(0.0, 1.0),
-            ),
-            Text(
-              "${issue.confirmedCount} of $requiredVotes confirmations needed (${v['percent']}%)",
-            ),
-            if (open) ...[
-              Text(
-                '48-hour vote · ${left.inHours}h ${left.inMinutes % 60}m left',
-              ),
-              if (!v['eligible'] && !issue.isMine)
-                const Text(
-                  'Only residents with a nearby point saved in Alert settings when voting started can vote.',
-                ),
-            ],
-            if (next != null) ...[
-              Text("Reopened ${v['reopens']} of ${v['reopenLimit']} times"),
-              if (limit)
-                const Text('Reopening limit reached.')
-              else if (next.isAfter(DateTime.now()))
-                Text('Can reopen from ${next.toString().substring(0, 16)}')
-              else if (role == 'citizen')
-                OutlinedButton.icon(
-                  onPressed: busy ? null : reopen,
-                  icon: const Icon(Icons.restart_alt),
-                  label: const Text('Reopen incident'),
-                ),
-            ],
-          ],
-        ),
-      ),
-    );
   }
 
   bool busy = false;
@@ -760,150 +368,641 @@ class _VerificationState extends State<_Verification> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final i = widget.issue;
-    final repair = i.status == IssueStatus.repairSubmitted;
-    final v = i.voting;
-    final allowed =
-        repair ||
-        (v == null
-            ? i.status != IssueStatus.unconfirmed
-            : v['eligible'] == true &&
-                  v['result'] == null &&
-                  (DateTime.tryParse(
-                        v['endsAt'] ?? '',
-                      )?.isAfter(DateTime.now()) ??
-                      false));
-    final role = context.read<AuthSessionCubit?>()?.state.user?.role;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 6.w,
-          runSpacing: 6.h,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            IssueSeverityBadge(issue: i, showSuffix: true),
-            Row(
+  void redraw(VoidCallback change) => setState(change);
+  final message = TextEditingController();
+  Map<String, dynamic>? data;
+  bool failed = false, posting = false;
+  String sort = 'newest';
+  int page = 1, request = 0;
+  XFile? attachment;
+  ExploreIssue get issue => widget.issue;
+  ExploreRepo get repo => context.read<ExploreCubit>().repository;
+
+  Future<void> loadCommunity({bool more = false}) async {
+    final version = ++request;
+    final next = more ? page + 1 : 1;
+    try {
+      final payload = await repo.community(issue.id, sort, next);
+      if (!mounted || request != version) return;
+      if (more) {
+        payload['comments'] = [...data!['comments'], ...payload['comments']];
+      }
+      setState(() {
+        data = payload;
+        failed = false;
+        page = next;
+      });
+    } catch (_) {
+      if (mounted && version == request) setState(() => failed = true);
+    }
+  }
+
+  Future<void> reload() async {
+    try {
+      await Future.wait([
+        loadCommunity(),
+        context.read<ExploreCubit>().refreshVote(issue.id),
+      ]);
+    } catch (_) {
+      if (mounted) _error(context, 'Unable to refresh the incident.');
+    }
+  }
+
+  Future<void> save(Future<void> Function() run) async {
+    if (posting) return;
+    setState(() => posting = true);
+    try {
+      await run();
+    } catch (e) {
+      if (mounted) {
+        _error(
+          context,
+          e is ApiException ? e.message : 'Could not save. Please retry.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => posting = false);
+    }
+  }
+
+  Future<XFile?> pickPhoto() async {
+    try {
+      return await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        imageQuality: 82,
+      );
+    } catch (_) {
+      if (mounted) _error(context, 'Unable to open photos.');
+      return null;
+    }
+  }
+
+  Future<void> send(String text, XFile? file, {bool update = false}) async {
+    if (text.trim().isEmpty && file == null) return;
+    await save(() async {
+      final api = repo;
+      final id = issue.id;
+      final url = file == null
+          ? null
+          : await AuthSession.client().uploadPhoto(
+              await file.readAsBytes(),
+              file.name,
+            );
+      if (!mounted) return;
+      await api.addEntry(id, text.trim(), url, update: update);
+      if (!mounted) return;
+      if (update) {
+        await reload();
+      } else {
+        message.clear();
+        setState(() {
+          attachment = null;
+          sort = 'newest';
+        });
+        await loadCommunity();
+      }
+    });
+  }
+
+  Future<void> addUpdate() async {
+    String note = '';
+    XFile? file;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, change) => AlertDialog(
+          title: const Text('Add an update'),
+          content: SingleChildScrollView(
+            child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(i.credibility.icon, size: 14.r, color: ResColors.slate),
-                SizedBox(width: 4.w),
-                Text(
-                  i.credibility.label,
-                  style: ResTextStyles.caption.copyWith(
-                    color: ResColors.slate,
-                    fontSize: 12.sp,
+                const Text(
+                  'Share a new observation in the incident history. This does not cast a vote.',
+                ),
+                TextField(
+                  maxLength: 500,
+                  maxLines: 3,
+                  onChanged: (v) => change(() => note = v.trim()),
+                  decoration: const InputDecoration(hintText: 'What changed?'),
+                ),
+                TextButton.icon(
+                  onPressed: () async {
+                    final picked = await pickPhoto();
+                    if (picked != null && ctx.mounted) {
+                      change(() => file = picked);
+                    }
+                  },
+                  icon: const Icon(Icons.add_a_photo_outlined),
+                  label: Text(file?.name ?? 'Attach a photo'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: note.isEmpty && file == null
+                  ? null
+                  : () => Navigator.pop(ctx, true),
+              child: const Text('Post update'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed == true && mounted) await send(note, file, update: true);
+  }
+
+  String get mapLink =>
+      'https://www.google.com/maps/dir/?api=1&destination=${issue.latitude},${issue.longitude}';
+  Future<void> directions() async {
+    try {
+      if (await launchUrl(
+        Uri.parse(mapLink),
+        mode: LaunchMode.externalApplication,
+      )) {
+        return;
+      }
+    } catch (_) {}
+    if (mounted) _error(context, 'Unable to open Maps.');
+  }
+
+  Future<void> share() async {
+    final text = '${issue.code} · ${issue.title}\n${issue.address}\n$mapLink';
+    try {
+      final box = context.findRenderObject() as RenderBox;
+      await SharePlus.instance.share(
+        ShareParams(
+          text: text,
+          sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
+        ),
+      );
+    } catch (_) {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (mounted) _error(context, 'Incident copied.');
+    }
+  }
+
+  List<String> get photos => {
+    if (issue.imageUrl != null) issue.imageUrl!,
+    for (final h in issue.history)
+      if (h.evidence != null && !h.evidence!.endsWith('.mp4')) h.evidence!,
+  }.toList();
+  Widget picture(String url, {BoxFit fit = BoxFit.cover}) => Image.network(
+    url,
+    fit: fit,
+    errorBuilder: (_, _, _) =>
+        const Center(child: Icon(Icons.broken_image_outlined, color: _muted)),
+  );
+  void gallery(List<String> images, [int initial = 0]) {
+    final controller = PageController(initialPage: initial);
+    var index = initial;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, change) => Dialog.fullscreen(
+          backgroundColor: Colors.black,
+          child: SafeArea(
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    CloseButton(
+                      color: Colors.white,
+                      onPressed: () => Navigator.pop(ctx),
+                    ),
+                    Text(
+                      '${index + 1} / ${images.length}',
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ],
+                ),
+                Expanded(
+                  child: PageView.builder(
+                    controller: controller,
+                    itemCount: images.length,
+                    onPageChanged: (i) => change(() => index = i),
+                    itemBuilder: (_, i) => InteractiveViewer(
+                      child: Center(
+                        child: picture(images[i], fit: BoxFit.contain),
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
-          ],
+          ),
         ),
-        if (i.dangerToLife)
-          Padding(
-            padding: EdgeInsets.only(top: 4.h),
-            child: Text(
-              'Reporter says someone may be in danger',
-              style: ResTextStyles.caption.copyWith(
-                color: ResColors.severityCriticalText,
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w600,
+      ),
+    ).whenComplete(controller.dispose);
+  }
+
+  Widget panel(List<Widget> children) => Container(
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(color: _line),
+      borderRadius: BorderRadius.circular(20),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0c352965),
+          blurRadius: 14,
+          offset: Offset(0, 4),
+        ),
+      ],
+    ),
+    child: Material(
+      type: MaterialType.transparency,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    ),
+  );
+  Widget heading(IconData icon, String text, {Widget? trailing}) => Row(
+    children: [
+      Icon(icon, color: _purple, size: 22),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          text,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: _ink,
+          ),
+        ),
+      ),
+      ?trailing,
+    ],
+  );
+  Widget badge(String text, Color color, IconData icon) => Container(
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: .1),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 13, color: color),
+        const SizedBox(width: 4),
+        Text(
+          text,
+          style: TextStyle(
+            color: color,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget summary() {
+    final i = issue;
+    final cubit = context.read<ExploreCubit>();
+    final images = photos;
+    final meta = Wrap(
+      spacing: 5,
+      runSpacing: 5,
+      children: [
+        badge(i.status.label, i.status.textColor, Icons.circle),
+        badge(
+          '${i.severityLabel} severity',
+          i.severity.textColor,
+          Icons.local_fire_department_outlined,
+        ),
+        badge(i.credibility.label, _muted, i.credibility.icon),
+      ],
+    );
+    final copy = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          i.title,
+          style: const TextStyle(
+            fontSize: 19,
+            height: 1.2,
+            fontWeight: FontWeight.w800,
+            color: _ink,
+          ),
+        ),
+        const SizedBox(height: 6),
+        InkWell(
+          onTap: directions,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(Icons.location_on_outlined, size: 16, color: _purple),
+              const SizedBox(width: 3),
+              Expanded(
+                child: Text(
+                  [
+                    if (i.address.isNotEmpty) i.address,
+                    if (i.distanceMeters > 0) i.formattedDistance(),
+                  ].join(' · '),
+                  style: const TextStyle(color: _muted, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Reported ${i.formattedReportedTime()} · Anonymous',
+          style: const TextStyle(fontSize: 12, color: _muted),
+        ),
+      ],
+    );
+    return panel([
+      LayoutBuilder(
+        builder: (_, bounds) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InkWell(
+              onTap: images.isEmpty ? null : () => gallery(images),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  color: const Color(0xfff2efff),
+                  width: bounds.maxWidth * .29,
+                  height: bounds.maxWidth > 510 ? 142 : 108,
+                  child: images.isEmpty
+                      ? Icon(i.category.icon, size: 38, color: _purple)
+                      : Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            picture(images.first),
+                            Positioned(
+                              bottom: 6,
+                              right: 5,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.black54,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  '1/${images.length}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
               ),
             ),
-          ),
-        SizedBox(height: 8.h),
-        if (i.team != null) Text('Assigned to ${i.team}'),
-        if (role == 'officer' || role == 'moderator')
-          OutlinedButton(
-            onPressed: busy ? null : edit,
-            child: const Text('Update case'),
-          ),
-        if (i.category != IssueCategory.notice) ...[
-          if (i.needsReview)
-            Container(
-              width: double.infinity,
-              margin: EdgeInsets.only(bottom: 8.h),
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-              decoration: BoxDecoration(
-                color: ResColors.statusInProgressBg,
-                borderRadius: BorderRadius.circular(ResFonts.radiusSmall.r),
+            const SizedBox(width: 12),
+            Expanded(child: copy),
+          ],
+        ),
+      ),
+      const SizedBox(height: 10),
+      meta,
+      if (i.description.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(i.description),
+        ),
+      if (i.dangerToLife)
+        const Text(
+          'Potential danger to life',
+          style: TextStyle(color: Colors.red),
+        ),
+      if (i.team != null) Text('Assigned to ${i.team}'),
+      const SizedBox(height: 12),
+      LayoutBuilder(
+        builder: (_, bounds) {
+          Widget action(
+            String text,
+            IconData icon,
+            VoidCallback onTap, {
+            bool primary = false,
+            bool selected = false,
+          }) => Expanded(
+            child: Material(
+              color: primary
+                  ? _purple
+                  : selected
+                  ? const Color(0xffede8ff)
+                  : Colors.white,
+              shape: StadiumBorder(
+                side: BorderSide(color: primary ? _purple : _line),
               ),
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.flag_outlined,
-                    size: 18.r,
-                    color: ResColors.statusInProgressText,
-                  ),
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: Text(
-                      'Flagged for officer review: residents say this issue '
-                      'is not there.',
-                      style: ResTextStyles.caption.copyWith(
-                        color: ResColors.statusInProgressText,
-                        fontSize: 13.sp,
-                      ),
+              child: InkWell(
+                customBorder: const StadiumBorder(),
+                onTap: onTap,
+                child: Container(
+                  height: 46,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          icon,
+                          size: 17,
+                          color: primary ? Colors.white : _purple,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          text,
+                          style: TextStyle(
+                            color: primary ? Colors.white : _ink,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                ),
+              ),
+            ),
+          );
+          final follow = action(
+            i.isSaved ? 'Following' : 'Follow',
+            i.isSaved ? Icons.notifications_active : Icons.notifications_none,
+            () => cubit.toggleBookmark(i.id),
+            selected: i.isSaved,
+          );
+          final support = action(
+            'Support (${i.supporterCount})',
+            i.isSupported ? Icons.thumb_up : Icons.thumb_up_outlined,
+            () => cubit.toggleSupport(i.id),
+            selected: i.isSupported,
+          );
+          final update = action(
+            'Add Update',
+            Icons.add_a_photo_outlined,
+            addUpdate,
+            primary: true,
+          );
+          return Row(
+            children: [
+              follow,
+              const SizedBox(width: 5),
+              support,
+              const SizedBox(width: 5),
+              update,
+            ],
+          );
+        },
+      ),
+      if (widget.role == 'officer' || widget.role == 'moderator')
+        OutlinedButton(
+          onPressed: busy ? null : edit,
+          child: const Text('Update case'),
+        ),
+    ]);
+  }
+
+  Widget history() => panel([
+    heading(Icons.history, 'Incident History'),
+    if (issue.history.isEmpty)
+      const Padding(
+        padding: EdgeInsets.only(top: 12),
+        child: Text('No updates yet.', style: TextStyle(color: _muted)),
+      ),
+    for (final h in issue.history)
+      Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 4, right: 10),
+              child: Icon(
+                Icons.circle,
+                size: 11,
+                color: h.isCurrent ? _purple : Colors.blueGrey.shade200,
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 10,
+                    children: [
+                      Text(
+                        h.title,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        h.timeLabel,
+                        style: const TextStyle(fontSize: 12, color: _muted),
+                      ),
+                    ],
+                  ),
+                  if (h.description.isNotEmpty)
+                    Text(
+                      h.description,
+                      style: const TextStyle(color: _muted, fontSize: 13),
+                    ),
+                  if (h.evidence != null)
+                    TextButton.icon(
+                      onPressed: () async {
+                        if (h.evidence!.endsWith('.mp4')) {
+                          if (!await launchUrl(
+                                Uri.parse(h.evidence!),
+                                mode: LaunchMode.externalApplication,
+                              ) &&
+                              mounted) {
+                            _error(context, 'Video unavailable.');
+                          }
+                        } else {
+                          gallery(photos, photos.indexOf(h.evidence!));
+                        }
+                      },
+                      icon: const Icon(Icons.attachment),
+                      label: const Text('View evidence'),
+                    ),
                 ],
               ),
             ),
-          if (v != null)
-            votingPanel(i, role)
-          else
-            Text('${i.confirmedCount} residents confirmed this issue'),
-          if (!repair && i.absentCount > 0)
-            Text(
-              i.absentCount == 1
-                  ? '1 resident says it is not there'
-                  : '${i.absentCount} residents say it is not there',
-              style: ResTextStyles.caption.copyWith(
-                color: ResColors.slate,
-                fontSize: 13.sp,
+          ],
+        ),
+      ),
+  ]);
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xfff8f8fd),
+    appBar: AppBar(
+      backgroundColor: Colors.white,
+      foregroundColor: _ink,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back),
+        onPressed: () => Navigator.pop(context),
+      ),
+      title: Text(
+        '${issue.category.label} · ${issue.code}',
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+      ),
+      titleSpacing: 0,
+      actions: [
+        IconButton(
+          tooltip: issue.isSaved ? 'Unfollow' : 'Follow',
+          icon: Icon(issue.isSaved ? Icons.bookmark : Icons.bookmark_border),
+          onPressed: () =>
+              context.read<ExploreCubit>().toggleBookmark(issue.id),
+        ),
+        IconButton(
+          tooltip: 'Share incident',
+          icon: const Icon(Icons.share_outlined),
+          onPressed: share,
+        ),
+        PopupMenuButton<String>(
+          onSelected: (s) => s == 'map' ? directions() : reload(),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'map', child: Text('Google Maps directions')),
+            PopupMenuItem(value: 'reload', child: Text('Refresh')),
+          ],
+        ),
+      ],
+    ),
+    bottomNavigationBar: composer(),
+    body: SafeArea(
+      top: false,
+      bottom: false,
+      child: RefreshIndicator(
+        onRefresh: reload,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 12),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 850),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  summary(),
+                  if (issue.category != IssueCategory.notice) votePanel(),
+                  impactPanel(),
+                  history(),
+                  commentsPanel(),
+                ],
               ),
             ),
-          if (allowed &&
-              !i.isMine &&
-              ![
-                IssueStatus.resolved,
-                IssueStatus.disputed,
-              ].contains(i.status)) ...[
-            Text(
-              repair ? 'Has this been fixed?' : 'Have you seen this issue?',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            Wrap(
-              spacing: 6,
-              children: [
-                for (final v
-                    in (repair
-                            ? {
-                                'fixed': 'Fixed',
-                                'still_there': 'Still there',
-                                'unsure': 'Unsure',
-                              }
-                            : {
-                                'present': 'Present',
-                                'absent': 'Absent',
-                                'unsure': 'Unsure',
-                              })
-                        .entries)
-                  ChoiceChip(
-                    label: Text(v.value),
-                    selected: i.observation == v.key,
-                    onSelected: busy
-                        ? null
-                        : (_) => submit({'answer': v.key, 'round': i.round}),
-                  ),
-              ],
-            ),
-          ],
-        ],
-        if (busy) const LinearProgressIndicator(),
-      ],
-    );
-  }
+          ),
+        ),
+      ),
+    ),
+  );
 }

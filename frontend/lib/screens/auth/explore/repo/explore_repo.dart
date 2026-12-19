@@ -188,6 +188,50 @@ class ExploreRepo {
     return ExploreIssue.fromJson(ApiConst.authData(response.data)['issue']);
   }
 
+  Future<Map<String, dynamic>> community(
+    String id,
+    String order,
+    int page,
+  ) async {
+    final response = await _apiHelper.get(
+      '/issues/$id/community',
+      queryParameters: {'page': page, 'sort': order},
+    );
+    final data = ApiConst.authData(response.data);
+    if (data['comments'] is! List) {
+      throw const FormatException('Community unavailable');
+    }
+    return data;
+  }
+
+  Future<void> addEntry(
+    String id,
+    String text,
+    String? imageUrl, {
+    required bool update,
+  }) async {
+    await _apiHelper.post(
+      '/issues/$id/${update ? 'updates' : 'comments'}',
+      body: {'text': text, 'imageUrl': ?imageUrl},
+    );
+  }
+
+  Future<void> rate(String id, Set<String> choices) async {
+    await _apiHelper.put(
+      '/issues/$id/impact',
+      body: {'choices': choices.toList()},
+    );
+  }
+
+  Future<void> react(String id, String comment, {bool? like}) async {
+    final path = '/issues/$id/comments/$comment';
+    if (like == true) {
+      await _apiHelper.put('$path/like', body: {});
+    } else {
+      await _apiHelper.delete(like == false ? '$path/like' : path);
+    }
+  }
+
   Future<ExploreIssue> update(
     ExploreIssue issue,
     Map<String, dynamic> body, {

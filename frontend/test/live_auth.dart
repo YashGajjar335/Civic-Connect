@@ -97,6 +97,44 @@ void main() {
       'round': issue.round,
     }, officer: false);
     expect(voted.confirmedCount, 1);
+    for (final answer in ['absent', 'resolved', 'unsure', 'present']) {
+      final changed = await explore.update(issue, {
+        'answer': answer,
+        'round': issue.round,
+      }, officer: false);
+      expect(changed.voting?['total'], 1);
+      expect(changed.observation, answer);
+    }
+    await explore.addEntry(
+      issue.id,
+      'Photo update',
+      issue.imageUrl,
+      update: true,
+    );
+    await explore.addEntry(
+      issue.id,
+      'Still blocked',
+      issue.imageUrl,
+      update: false,
+    );
+    await explore.rate(issue.id, {'movement', 'life'});
+    final discussion = await explore.community(issue.id, 'newest', 1);
+    expect(discussion['impact']['percentages']['life'], 100);
+    final comment = discussion['comments'].single;
+    await explore.react(issue.id, comment['id'], like: true);
+    expect(
+      (await explore.community(
+        issue.id,
+        'oldest',
+        1,
+      ))['comments'].single['likes'],
+      1,
+    );
+    await explore.react(issue.id, comment['id']);
+    expect(
+      (await explore.detail(issue.id)).history.first.title,
+      'Resident update',
+    );
     final closed = await explore.detail('CC-99001');
     final reopened = await explore.update(closed, {
       'reopen': true,

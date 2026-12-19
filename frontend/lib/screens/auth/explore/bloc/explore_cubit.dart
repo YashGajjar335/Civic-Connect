@@ -17,6 +17,7 @@ import 'package:civic_connect/utils/api/api_exceptions.dart';
 /// `ExploreScreen`.
 class ExploreCubit extends Cubit<ExploreState> {
   final ExploreRepo _repo;
+  ExploreRepo get repository => _repo;
   final LocationService _locationService;
   final LocalSessionStore _sessionStore;
 
