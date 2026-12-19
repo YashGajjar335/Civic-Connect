@@ -362,10 +362,33 @@ class _IssuePinMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return CivicMapPin(
+    final pin = CivicMapPin(
       color: issue.category.color,
       icon: issue.category.icon,
       isSelected: isSelected,
+    );
+    // Serious issues get a severity dot so they stand out without losing the
+    // category color.
+    if (issue.severity.index < IssueSeverity.high.index) return pin;
+    return Stack(
+      fit: StackFit.expand,
+      clipBehavior: Clip.none,
+      children: [
+        pin,
+        Positioned(
+          top: 0,
+          right: 0,
+          child: Container(
+            width: 13.r,
+            height: 13.r,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: issue.severity.accentColor,
+              border: Border.all(color: ResColors.white, width: 2),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

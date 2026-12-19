@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 
+import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
 import 'package:civic_connect/screens/auth/explore/repo/explore_repo.dart';
 import 'package:civic_connect/screens/auth/report/models/report_models.dart';
 import 'package:civic_connect/services/explore_location_service.dart';
@@ -25,6 +26,12 @@ class ReportState extends Equatable {
 
   /// Selected issue category in Step 2.
   final ReportIssueCategory? selectedCategory;
+
+  /// Severity chosen by the reporter. `null` lets the category decide.
+  final IssueSeverity? selectedSeverity;
+
+  /// "Is anyone in danger right now?" Raises severity to at least high.
+  final bool dangerToLife;
 
   /// Captured camera photo attached in Step 2.
   final CapturedIssuePhoto? photo;
@@ -53,6 +60,8 @@ class ReportState extends Equatable {
     ReportLocationSelection? selectedLocation,
     this.locationStatus,
     this.selectedCategory,
+    this.selectedSeverity,
+    this.dangerToLife = false,
     this.photo,
     this.categoryError,
     this.photoError,
@@ -74,6 +83,8 @@ class ReportState extends Equatable {
     ReportLocationSelection? selectedLocation,
     Object? locationStatus = _absent,
     Object? selectedCategory = _absent,
+    Object? selectedSeverity = _absent,
+    bool? dangerToLife,
     Object? photo = _absent,
     Object? categoryError = _absent,
     Object? photoError = _absent,
@@ -91,6 +102,10 @@ class ReportState extends Equatable {
       selectedCategory: identical(selectedCategory, _absent)
           ? this.selectedCategory
           : selectedCategory as ReportIssueCategory?,
+      selectedSeverity: identical(selectedSeverity, _absent)
+          ? this.selectedSeverity
+          : selectedSeverity as IssueSeverity?,
+      dangerToLife: dangerToLife ?? this.dangerToLife,
       photo: identical(photo, _absent)
           ? this.photo
           : photo as CapturedIssuePhoto?,
@@ -117,6 +132,8 @@ class ReportState extends Equatable {
     selectedLocation,
     locationStatus,
     selectedCategory,
+    selectedSeverity,
+    dangerToLife,
     photo,
     categoryError,
     photoError,

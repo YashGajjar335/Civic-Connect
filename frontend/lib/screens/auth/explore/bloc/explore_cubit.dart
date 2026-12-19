@@ -257,11 +257,13 @@ class ExploreCubit extends Cubit<ExploreState> {
     required double? maxDistanceMeters,
     required ReportedDateFilter reportedDateFilter,
     required IssueSortOption sortBy,
+    IssueSeverity? minSeverity,
   }) {
     final nextState = state.copyWith(
       selectedCategory: category,
       selectedStatus: status,
       maxDistanceMeters: maxDistanceMeters,
+      minSeverity: minSeverity,
       reportedDateFilter: reportedDateFilter,
       sortBy: sortBy,
     );
@@ -274,6 +276,7 @@ class ExploreCubit extends Cubit<ExploreState> {
       selectedCategory: IssueCategory.all,
       selectedStatus: null,
       maxDistanceMeters: null,
+      minSeverity: null,
       reportedDateFilter: ReportedDateFilter.any,
       sortBy: IssueSortOption.nearest,
       searchQuery: '',
@@ -475,6 +478,10 @@ class ExploreCubit extends Cubit<ExploreState> {
       if (maxAge != null && now.difference(issue.reportedAt) > maxAge) {
         return false;
       }
+      if (s.minSeverity != null &&
+          issue.severity.index < s.minSeverity!.index) {
+        return false;
+      }
       if (q.isNotEmpty) {
         final haystack =
             '${issue.title} ${issue.address} ${issue.code} ${issue.category.label}'
@@ -492,13 +499,17 @@ class ExploreCubit extends Cubit<ExploreState> {
       case IssueSortOption.newest:
         list.sort((a, b) => b.reportedAt.compareTo(a.reportedAt));
       case IssueSortOption.mostRelevant:
-        list.sort((a, b) {
-          final scoreA =
-              (a.supporterCount * 100) - (a.distanceMeters / 50).round();
-          final scoreB =
-              (b.supporterCount * 100) - (b.distanceMeters / 50).round();
-          return scoreB.compareTo(scoreA);
-        });
+        // Matches the backend's relevant sort: one severity level outweighs
+        // 30 supporters, and an unverified critical ranks as high.
+        int rank(ExploreIssue i) =>
+            i.severity == IssueSeverity.critical && !i.severityVerified
+            ? IssueSeverity.high.index
+            : i.severity.index;
+        int score(ExploreIssue i) =>
+            rank(i) * 3000 +
+            i.supporterCount * 100 -
+            (i.distanceMeters / 50).round();
+        list.sort((a, b) => score(b).compareTo(score(a)));
     }
 
     return list;

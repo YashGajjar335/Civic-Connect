@@ -63,4 +63,18 @@ abstract final class ResColors {
   static const Color categoryStreetlight = Color(0xFFF69A09);
   static const Color categoryDrainage = Color(0xFF8456D6);
   static const Color categoryNotice = Color(0xFFD64F95);
+
+  /// Issue severity tokens (accent dot/ring, badge text, soft badge fill).
+  static const Color severityLowAccent = Color(0xFF22C55E);
+  static const Color severityLowText = Color(0xFF15803D);
+  static const Color severityLowBg = Color(0xFFE8F8EE);
+  static const Color severityModerateAccent = Color(0xFFEAB308);
+  static const Color severityModerateText = Color(0xFF8A6A04);
+  static const Color severityModerateBg = Color(0xFFFDF6DC);
+  static const Color severityHighAccent = Color(0xFFF97316);
+  static const Color severityHighText = Color(0xFFB4500D);
+  static const Color severityHighBg = Color(0xFFFFEEDF);
+  static const Color severityCriticalAccent = Color(0xFFDC2626);
+  static const Color severityCriticalText = Color(0xFFB01E1E);
+  static const Color severityCriticalBg = Color(0xFFFDE8E8);
 }

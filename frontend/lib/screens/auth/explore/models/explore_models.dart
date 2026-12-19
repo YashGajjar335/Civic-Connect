@@ -157,6 +157,98 @@ enum IssueStatus {
   }
 }
 
+/// How serious an issue is. Shown as a badge and as a ring on map pins.
+enum IssueSeverity {
+  low(
+    key: 'low',
+    label: 'Low',
+    accentColor: ResColors.severityLowAccent,
+    textColor: ResColors.severityLowText,
+    backgroundColor: ResColors.severityLowBg,
+  ),
+  moderate(
+    key: 'moderate',
+    label: 'Moderate',
+    accentColor: ResColors.severityModerateAccent,
+    textColor: ResColors.severityModerateText,
+    backgroundColor: ResColors.severityModerateBg,
+  ),
+  high(
+    key: 'high',
+    label: 'High',
+    accentColor: ResColors.severityHighAccent,
+    textColor: ResColors.severityHighText,
+    backgroundColor: ResColors.severityHighBg,
+  ),
+  critical(
+    key: 'critical',
+    label: 'Critical',
+    accentColor: ResColors.severityCriticalAccent,
+    textColor: ResColors.severityCriticalText,
+    backgroundColor: ResColors.severityCriticalBg,
+  );
+
+  /// Value sent to and received from the API.
+  final String key;
+
+  /// User-facing label.
+  final String label;
+
+  /// Pin ring and dot color.
+  final Color accentColor;
+
+  /// Badge text color.
+  final Color textColor;
+
+  /// Soft badge fill color.
+  final Color backgroundColor;
+
+  const IssueSeverity({
+    required this.key,
+    required this.label,
+    required this.accentColor,
+    required this.textColor,
+    required this.backgroundColor,
+  });
+
+  /// Parses an API severity, defaulting to [IssueSeverity.moderate].
+  static IssueSeverity fromKey(String? raw) {
+    final value = raw?.trim().toLowerCase();
+    return IssueSeverity.values.firstWhere(
+      (s) => s.key == value,
+      orElse: () => IssueSeverity.moderate,
+    );
+  }
+}
+
+/// How far a report can be trusted, as worked out by the backend.
+enum IssueCredibility {
+  unverified('Unverified', Icons.help_outline),
+  communityVerified('Community verified', Icons.groups_outlined),
+  authorityVerified('Authority verified', Icons.verified_outlined),
+  needsReview('Needs review', Icons.flag_outlined),
+  disputed('Disputed', Icons.report_outlined);
+
+  /// User-facing label.
+  final String label;
+
+  /// Icon shown next to [label].
+  final IconData icon;
+
+  const IssueCredibility(this.label, this.icon);
+
+  /// Parses an API credibility value, defaulting to [unverified].
+  static IssueCredibility fromKey(String? raw) {
+    return switch (raw) {
+      'community_verified' => IssueCredibility.communityVerified,
+      'authority_verified' => IssueCredibility.authorityVerified,
+      'needs_review' => IssueCredibility.needsReview,
+      'disputed' => IssueCredibility.disputed,
+      _ => IssueCredibility.unverified,
+    };
+  }
+}
+
 /// Reported recency filter options inside the Explore filter sheet.
 enum ReportedDateFilter {
   any(label: 'Any time', maxAge: null),
@@ -340,6 +432,19 @@ class ExploreIssue extends Equatable {
   /// officer review. An officer status update clears it.
   final bool needsReview;
 
+  /// How serious the issue is.
+  final IssueSeverity severity;
+
+  /// Whether an officer or enough residents confirmed [severity]. An
+  /// unverified critical is shown as "Critical (unverified)".
+  final bool severityVerified;
+
+  /// Reporter said someone is in danger right now.
+  final bool dangerToLife;
+
+  /// How far the report can be trusted.
+  final IssueCredibility credibility;
+
   /// Chronological progress entries shown in the issue detail sheet.
   final List<IssueHistoryEntry> history;
 
@@ -369,12 +474,22 @@ class ExploreIssue extends Equatable {
     this.confirmedCount = 0,
     this.absentCount = 0,
     this.needsReview = false,
+    this.severity = IssueSeverity.moderate,
+    this.severityVerified = false,
+    this.dangerToLife = false,
+    this.credibility = IssueCredibility.unverified,
     this.history = const [],
     this.distanceMeters = 0,
   });
 
   /// Returns the [LatLng] coordinate for this issue's marker.
   LatLng get latLng => LatLng(latitude, longitude);
+
+  /// Severity text for badges, for example `High` or `Critical (unverified)`.
+  String get severityLabel =>
+      severity == IssueSeverity.critical && !severityVerified
+      ? 'Critical (unverified)'
+      : severity.label;
 
   /// Parses an [ExploreIssue] from a REST JSON payload.
   factory ExploreIssue.fromJson(Map<String, dynamic> json) {
@@ -406,6 +521,10 @@ class ExploreIssue extends Equatable {
       confirmedCount: json['confirmedCount'] ?? 0,
       absentCount: (json['absentCount'] as num?)?.toInt() ?? 0,
       needsReview: json['needsReview'] == true,
+      severity: IssueSeverity.fromKey(json['severity']?.toString()),
+      severityVerified: json['severityVerified'] == true,
+      dangerToLife: json['dangerToLife'] == true,
+      credibility: IssueCredibility.fromKey(json['credibility']?.toString()),
       imageUrl: json['imageUrl']?.toString(),
       distanceMeters: (json['distanceMeters'] as num?)?.toDouble() ?? 0,
       history: [
@@ -481,6 +600,10 @@ class ExploreIssue extends Equatable {
       confirmedCount: confirmedCount,
       absentCount: absentCount,
       needsReview: needsReview,
+      severity: severity,
+      severityVerified: severityVerified,
+      dangerToLife: dangerToLife,
+      credibility: credibility,
       history: history,
       distanceMeters: distanceMeters ?? this.distanceMeters,
     );
@@ -509,6 +632,10 @@ class ExploreIssue extends Equatable {
     confirmedCount,
     absentCount,
     needsReview,
+    severity,
+    severityVerified,
+    dangerToLife,
+    credibility,
     history,
     distanceMeters,
   ];

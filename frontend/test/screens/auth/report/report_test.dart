@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:permission_handler/permission_handler.dart' as ph;
 
 import 'package:civic_connect/res/res_text_styles.dart';
+import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
 import 'package:civic_connect/screens/auth/report/models/report_models.dart';
 import 'package:civic_connect/screens/auth/report/report.dart';
 import 'package:civic_connect/screens/auth/report/repo/report_camera_service.dart';
@@ -78,6 +79,8 @@ class _StubReportRepo extends ReportRepo {
     required String description,
     required ReportLocationSelection location,
     required CapturedIssuePhoto photo,
+    IssueSeverity? severity,
+    bool dangerToLife = false,
   }) async {
     return SubmittedIssueReport(
       code: 'CC-2001',

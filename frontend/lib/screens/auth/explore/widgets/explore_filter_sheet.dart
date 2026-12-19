@@ -24,6 +24,9 @@ class ExploreFilterSelection {
   /// Result ordering strategy.
   final IssueSortOption sortBy;
 
+  /// Lowest severity shown (`null` means every severity).
+  final IssueSeverity? minSeverity;
+
   /// Creates an [ExploreFilterSelection].
   const ExploreFilterSelection({
     required this.category,
@@ -31,6 +34,7 @@ class ExploreFilterSelection {
     required this.maxDistanceMeters,
     required this.reportedDateFilter,
     required this.sortBy,
+    this.minSeverity,
   });
 }
 
@@ -44,6 +48,7 @@ Future<ExploreFilterSelection?> showExploreFilterSheet({
   required double? initialMaxDistanceMeters,
   required ReportedDateFilter initialReportedDateFilter,
   required IssueSortOption initialSortBy,
+  IssueSeverity? initialMinSeverity,
 }) {
   return showModalBottomSheet<ExploreFilterSelection>(
     context: context,
@@ -60,6 +65,7 @@ Future<ExploreFilterSelection?> showExploreFilterSheet({
       initialMaxDistanceMeters: initialMaxDistanceMeters,
       initialReportedDateFilter: initialReportedDateFilter,
       initialSortBy: initialSortBy,
+      initialMinSeverity: initialMinSeverity,
     ),
   );
 }
@@ -70,6 +76,7 @@ class _ExploreFilterSheet extends StatefulWidget {
   final double? initialMaxDistanceMeters;
   final ReportedDateFilter initialReportedDateFilter;
   final IssueSortOption initialSortBy;
+  final IssueSeverity? initialMinSeverity;
 
   const _ExploreFilterSheet({
     required this.initialCategory,
@@ -77,6 +84,7 @@ class _ExploreFilterSheet extends StatefulWidget {
     required this.initialMaxDistanceMeters,
     required this.initialReportedDateFilter,
     required this.initialSortBy,
+    this.initialMinSeverity,
   });
 
   @override
@@ -97,6 +105,14 @@ class _ExploreFilterSheetState extends State<_ExploreFilterSheet> {
   late double? _maxDistanceMeters;
   late ReportedDateFilter _reportedDateFilter;
   late IssueSortOption _sortBy;
+  late IssueSeverity? _minSeverity;
+
+  static const List<(String label, IssueSeverity? min)> _severityOptions = [
+    ('Any', null),
+    ('Moderate+', IssueSeverity.moderate),
+    ('High+', IssueSeverity.high),
+    ('Critical', IssueSeverity.critical),
+  ];
 
   @override
   void initState() {
@@ -106,6 +122,7 @@ class _ExploreFilterSheetState extends State<_ExploreFilterSheet> {
     _maxDistanceMeters = widget.initialMaxDistanceMeters;
     _reportedDateFilter = widget.initialReportedDateFilter;
     _sortBy = widget.initialSortBy;
+    _minSeverity = widget.initialMinSeverity;
   }
 
   void _resetAll() {
@@ -115,6 +132,7 @@ class _ExploreFilterSheetState extends State<_ExploreFilterSheet> {
       _maxDistanceMeters = null;
       _reportedDateFilter = ReportedDateFilter.any;
       _sortBy = IssueSortOption.nearest;
+      _minSeverity = null;
     });
   }
 
@@ -222,6 +240,23 @@ class _ExploreFilterSheetState extends State<_ExploreFilterSheet> {
                       ],
                     ),
                     SizedBox(height: 18.h),
+                    _buildSectionTitle('Severity'),
+                    SizedBox(height: 8.h),
+                    Wrap(
+                      spacing: 8.w,
+                      runSpacing: 8.h,
+                      children: _severityOptions
+                          .map(
+                            (opt) => _buildOptionChip(
+                              label: opt.$1,
+                              selected: _minSeverity == opt.$2,
+                              onTap: () =>
+                                  setState(() => _minSeverity = opt.$2),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                    SizedBox(height: 18.h),
                     _buildSectionTitle('Reported date'),
                     SizedBox(height: 8.h),
                     Wrap(
@@ -269,6 +304,7 @@ class _ExploreFilterSheetState extends State<_ExploreFilterSheet> {
                           maxDistanceMeters: _maxDistanceMeters,
                           reportedDateFilter: _reportedDateFilter,
                           sortBy: _sortBy,
+                          minSeverity: _minSeverity,
                         ),
                       ),
                     ),

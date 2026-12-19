@@ -59,6 +59,9 @@ class ExploreState extends Equatable {
   /// Optional max distance radius filter in meters (`null` means any).
   final double? maxDistanceMeters;
 
+  /// Lowest severity shown (`null` means every severity).
+  final IssueSeverity? minSeverity;
+
   /// Reported date window filter.
   final ReportedDateFilter reportedDateFilter;
 
@@ -110,6 +113,7 @@ class ExploreState extends Equatable {
     this.selectedCategory = IssueCategory.all,
     this.selectedStatus,
     this.maxDistanceMeters,
+    this.minSeverity,
     this.reportedDateFilter = ReportedDateFilter.any,
     this.sortBy = IssueSortOption.nearest,
     this.searchQuery = '',
@@ -158,6 +162,7 @@ class ExploreState extends Equatable {
     if (selectedCategory != IssueCategory.all) count++;
     if (selectedStatus != null) count++;
     if (maxDistanceMeters != null) count++;
+    if (minSeverity != null) count++;
     if (reportedDateFilter != ReportedDateFilter.any) count++;
     if (sortBy != IssueSortOption.nearest) count++;
     return count;
@@ -178,6 +183,7 @@ class ExploreState extends Equatable {
     IssueCategory? selectedCategory,
     Object? selectedStatus = _absent,
     Object? maxDistanceMeters = _absent,
+    Object? minSeverity = _absent,
     ReportedDateFilter? reportedDateFilter,
     IssueSortOption? sortBy,
     String? searchQuery,
@@ -222,6 +228,9 @@ class ExploreState extends Equatable {
       maxDistanceMeters: identical(maxDistanceMeters, _absent)
           ? this.maxDistanceMeters
           : maxDistanceMeters as double?,
+      minSeverity: identical(minSeverity, _absent)
+          ? this.minSeverity
+          : minSeverity as IssueSeverity?,
       reportedDateFilter: reportedDateFilter ?? this.reportedDateFilter,
       sortBy: sortBy ?? this.sortBy,
       searchQuery: searchQuery ?? this.searchQuery,
@@ -253,6 +262,7 @@ class ExploreState extends Equatable {
     selectedCategory,
     selectedStatus,
     maxDistanceMeters,
+    minSeverity,
     reportedDateFilter,
     sortBy,
     searchQuery,

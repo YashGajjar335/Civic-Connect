@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
 import 'package:civic_connect/screens/auth/report/bloc/report_state.dart';
 import 'package:civic_connect/screens/auth/report/models/report_models.dart';
 import 'package:civic_connect/screens/auth/report/repo/report_camera_service.dart';
@@ -109,6 +110,21 @@ class ReportCubit extends Cubit<ReportState> {
     emit(state.copyWith(selectedCategory: category, categoryError: null));
   }
 
+  /// Selects a severity in Step 2. Tapping the selected one again clears it,
+  /// so the category default is used.
+  void selectSeverity(IssueSeverity severity) {
+    emit(
+      state.copyWith(
+        selectedSeverity: state.selectedSeverity == severity ? null : severity,
+      ),
+    );
+  }
+
+  /// Sets the "Is anyone in danger right now?" answer.
+  void setDangerToLife(bool value) {
+    emit(state.copyWith(dangerToLife: value));
+  }
+
   /// Captures a photo from the device camera using [_cameraService].
   Future<CapturedIssuePhoto?> capturePhotoFromCamera() async {
     final captured = await _cameraService.capturePhoto();
@@ -158,6 +174,8 @@ class ReportCubit extends Cubit<ReportState> {
         description: description,
         location: state.selectedLocation,
         photo: photo,
+        severity: state.selectedSeverity,
+        dangerToLife: state.dangerToLife,
       );
       if (!isClosed) {
         emit(

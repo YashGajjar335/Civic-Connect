@@ -14,6 +14,7 @@ import 'package:civic_connect/screens/auth/explore/bloc/explore_cubit.dart';
 import 'package:civic_connect/screens/auth/explore/bloc/explore_state.dart';
 import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
 import 'package:civic_connect/screens/auth/explore/widgets/explore_issue_card.dart';
+import 'package:civic_connect/screens/auth/explore/widgets/issue_severity_badge.dart';
 
 /// Opens the detailed civic issue bottom sheet matching the reference prototype
 /// (`Category · Code`, bookmark button, address & distance, thumbnail, status,
@@ -456,6 +457,8 @@ class _VerificationState extends State<_Verification> {
       (k) => IssueStatus.fromKey(k) == issue.status,
     );
     var team = issue.team ?? '', note = '';
+    var severity = issue.severity;
+    var confirmSeverity = false;
     XFile? photo;
     final ok = await showDialog<bool>(
       context: context,
@@ -478,6 +481,23 @@ class _VerificationState extends State<_Verification> {
                   ],
                   onChanged: (v) => status = v!,
                 ),
+                DropdownButtonFormField<IssueSeverity>(
+                  initialValue: severity,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Severity'),
+                  items: [
+                    for (final s in IssueSeverity.values)
+                      DropdownMenuItem(value: s, child: Text(s.label)),
+                  ],
+                  onChanged: (v) => refresh(() => severity = v!),
+                ),
+                if (!issue.severityVerified && severity == issue.severity)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: confirmSeverity,
+                    title: Text('Confirm ${issue.severity.label} severity'),
+                    onChanged: (v) => refresh(() => confirmSeverity = v!),
+                  ),
                 TextFormField(
                   initialValue: team,
                   maxLength: 100,
@@ -518,7 +538,10 @@ class _VerificationState extends State<_Verification> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              onPressed: note.isEmpty ? null : () => Navigator.pop(ctx, true),
+              onPressed:
+                  note.isEmpty && severity == issue.severity && !confirmSeverity
+                  ? null
+                  : () => Navigator.pop(ctx, true),
               child: const Text('Save'),
             ),
           ],
@@ -527,7 +550,15 @@ class _VerificationState extends State<_Verification> {
     );
     if (ok == true && mounted) {
       await submit(
-        {'status': status, 'note': note, if (team.isNotEmpty) 'team': team},
+        {
+          'status': status,
+          'note': note,
+          if (team.isNotEmpty) 'team': team,
+          // Sending severity marks it officer-verified, so only send it when
+          // the officer changed or explicitly confirmed it.
+          if (severity != issue.severity || confirmSeverity)
+            'severity': severity.key,
+        },
         officer: true,
         photo: photo,
       );
@@ -545,6 +576,41 @@ class _VerificationState extends State<_Verification> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Wrap(
+          spacing: 6.w,
+          runSpacing: 6.h,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            IssueSeverityBadge(issue: i, showSuffix: true),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(i.credibility.icon, size: 14.r, color: ResColors.slate),
+                SizedBox(width: 4.w),
+                Text(
+                  i.credibility.label,
+                  style: ResTextStyles.caption.copyWith(
+                    color: ResColors.slate,
+                    fontSize: 12.sp,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        if (i.dangerToLife)
+          Padding(
+            padding: EdgeInsets.only(top: 4.h),
+            child: Text(
+              'Reporter says someone may be in danger',
+              style: ResTextStyles.caption.copyWith(
+                color: ResColors.severityCriticalText,
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        SizedBox(height: 8.h),
         if (i.team != null) Text('Assigned to ${i.team}'),
         if (role == 'officer' || role == 'moderator')
           OutlinedButton(

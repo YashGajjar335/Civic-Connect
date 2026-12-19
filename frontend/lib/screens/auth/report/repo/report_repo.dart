@@ -1,3 +1,4 @@
+import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
 import 'package:civic_connect/screens/auth/report/models/report_models.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/api/api_const.dart';
@@ -18,6 +19,8 @@ class ReportRepo {
     required String description,
     required ReportLocationSelection location,
     required CapturedIssuePhoto photo,
+    IssueSeverity? severity,
+    bool dangerToLife = false,
   }) async {
     final normalizedTitle = title.trim();
     final normalizedDescription = description.trim();
@@ -36,6 +39,8 @@ class ReportRepo {
         'longitude': location.longitude,
         'locationLabel': location.label,
         'imageUrl': imageUrl,
+        if (severity != null) 'severity': severity.key,
+        'dangerToLife': dangerToLife,
       },
     );
 

@@ -5,6 +5,7 @@ import 'package:civic_connect/res/res_colors.dart';
 import 'package:civic_connect/res/res_fonts.dart';
 import 'package:civic_connect/res/res_text_styles.dart';
 import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
+import 'package:civic_connect/screens/auth/explore/widgets/issue_severity_badge.dart';
 
 /// Compact issue summary card displayed in both the synchronized horizontal
 /// map carousel and the expandable Nearby Issues vertical list.
@@ -166,6 +167,8 @@ class ExploreIssueCard extends StatelessWidget {
                             ),
                           ),
                         ),
+                        SizedBox(width: 6.w),
+                        Flexible(child: IssueSeverityBadge(issue: issue)),
                         SizedBox(width: 10.w),
                         InkWell(
                           onTap: onSupportTap,

@@ -630,6 +630,99 @@ class _ReportViewState extends State<_ReportView> {
                     ),
                   ],
                   SizedBox(height: 18.h),
+                  Text(
+                    'How serious is it? (optional)',
+                    style: ResTextStyles.fieldLabel.copyWith(fontSize: 14.sp),
+                  ),
+                  SizedBox(height: 10.h),
+                  Wrap(
+                    spacing: 8.w,
+                    runSpacing: 8.h,
+                    children: IssueSeverity.values.map((severity) {
+                      final isSelected = state.selectedSeverity == severity;
+                      return InkWell(
+                        onTap: isSubmitting
+                            ? null
+                            : () => context.read<ReportCubit>().selectSeverity(
+                                severity,
+                              ),
+                        borderRadius: BorderRadius.circular(24.r),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 160),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 12.w,
+                            vertical: 8.h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? severity.accentColor
+                                : ResColors.white,
+                            borderRadius: BorderRadius.circular(24.r),
+                            border: Border.all(
+                              color: isSelected
+                                  ? severity.accentColor
+                                  : ResColors.chipBorder,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 8.r,
+                                height: 8.r,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: isSelected
+                                      ? ResColors.white
+                                      : severity.accentColor,
+                                ),
+                              ),
+                              SizedBox(width: 6.w),
+                              Text(
+                                severity.label,
+                                style: ResTextStyles.caption.copyWith(
+                                  fontSize: 12.5.sp,
+                                  fontWeight: FontWeight.w600,
+                                  color: isSelected
+                                      ? ResColors.white
+                                      : ResColors.ink,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  SizedBox(height: 6.h),
+                  Text(
+                    state.selectedSeverity == IssueSeverity.critical
+                        ? 'Critical reports show as unverified until an officer or residents confirm them.'
+                        : 'Leave this empty and the category decides.',
+                    style: ResTextStyles.caption.copyWith(
+                      fontSize: 12.sp,
+                      color: ResColors.slate,
+                    ),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: state.dangerToLife,
+                    onChanged: isSubmitting
+                        ? null
+                        : context.read<ReportCubit>().setDangerToLife,
+                    title: Text(
+                      'Is anyone in danger right now?',
+                      style: ResTextStyles.fieldLabel.copyWith(fontSize: 14.sp),
+                    ),
+                    subtitle: Text(
+                      'For example exposed wires, a deep open hole or flooding. Marks the report at least High.',
+                      style: ResTextStyles.caption.copyWith(
+                        fontSize: 12.sp,
+                        color: ResColors.slate,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 12.h),
                   CommonTextField(
                     key: const ValueKey('Issue title'),
                     title: 'Issue title',

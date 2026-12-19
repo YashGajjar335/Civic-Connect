@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'package:civic_connect/screens/auth/report/bloc/report_cubit.dart';
 import 'package:civic_connect/screens/auth/report/bloc/report_state.dart';
+import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
 import 'package:civic_connect/screens/auth/report/models/report_models.dart';
 import 'package:civic_connect/screens/auth/report/repo/report_camera_service.dart';
 import 'package:civic_connect/screens/auth/report/repo/report_repo.dart';
@@ -44,6 +45,8 @@ class _StubReportRepo extends ReportRepo {
     required String description,
     required ReportLocationSelection location,
     required CapturedIssuePhoto photo,
+    IssueSeverity? severity,
+    bool dangerToLife = false,
   }) async {
     return SubmittedIssueReport(
       code: 'CC-2001',
@@ -66,6 +69,8 @@ class _FailingReportRepo extends ReportRepo {
     required String description,
     required ReportLocationSelection location,
     required CapturedIssuePhoto photo,
+    IssueSeverity? severity,
+    bool dangerToLife = false,
   }) async {
     throw const InternalServerException(message: 'Failed to save report.');
   }

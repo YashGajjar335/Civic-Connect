@@ -218,6 +218,7 @@ class _ExploreViewState extends State<_ExploreView> {
       initialMaxDistanceMeters: state.maxDistanceMeters,
       initialReportedDateFilter: state.reportedDateFilter,
       initialSortBy: state.sortBy,
+      initialMinSeverity: state.minSeverity,
     );
     if (!mounted || selection == null) return;
     cubit.applyFilters(
@@ -226,6 +227,7 @@ class _ExploreViewState extends State<_ExploreView> {
       maxDistanceMeters: selection.maxDistanceMeters,
       reportedDateFilter: selection.reportedDateFilter,
       sortBy: selection.sortBy,
+      minSeverity: selection.minSeverity,
     );
   }
 
