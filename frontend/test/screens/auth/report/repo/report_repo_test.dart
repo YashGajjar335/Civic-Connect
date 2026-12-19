@@ -16,31 +16,8 @@ void main() {
     longitude: 72.7906,
     label: 'Adajan, Surat',
   );
-  const samplePhoto = CapturedIssuePhoto(
-    path: '/tmp/pothole.jpg',
-    name: 'pothole.jpg',
-  );
 
   group('ReportRepo', () {
-    test(
-      'submits prototype report locally when mock mode is enabled',
-      () async {
-        final repo = ReportRepo(ApiBaseHelper(), useMockData: true);
-
-        final result = await repo.submitIssue(
-          category: ReportIssueCategory.pothole,
-          title: 'Deep road depression',
-          description: 'Hazard near school lane',
-          location: sampleLocation,
-          photo: samplePhoto,
-        );
-
-        expect(result.code, startsWith('CC-'));
-        expect(result.category, ReportIssueCategory.pothole);
-        expect(result.photo, samplePhoto);
-      },
-    );
-
     test('posts JSON report to API and maps validation error', () async {
       final dir = await Directory.systemTemp.createTemp();
       addTearDown(() => dir.delete(recursive: true));
@@ -69,7 +46,6 @@ void main() {
 
       final repo = ReportRepo(
         ApiBaseHelper(baseUrl: 'https://api.example.com/v1', client: client),
-        useMockData: false,
       );
 
       final created = await repo.submitIssue(
@@ -89,7 +65,6 @@ void main() {
                 http.Response('{"message":"Invalid report payload"}', 422),
           ),
         ),
-        useMockData: false,
       );
       expect(
         () => failingRepo.submitIssue(

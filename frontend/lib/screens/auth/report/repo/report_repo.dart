@@ -6,13 +6,9 @@ import 'package:image_picker/image_picker.dart';
 /// Repository handling civic issue creation for `ReportScreen`.
 class ReportRepo {
   final ApiBaseHelper _apiHelper;
-  final bool? _useMockOverride;
 
   /// Creates a [ReportRepo] backed by [_apiHelper].
-  ReportRepo(this._apiHelper, {bool? useMockData})
-    : _useMockOverride = useMockData;
-
-  bool get _useMockData => _useMockOverride ?? false;
+  ReportRepo(this._apiHelper);
 
   /// Submits a newly reported civic issue with location, category, title,
   /// description, and camera photo metadata.
@@ -25,16 +21,6 @@ class ReportRepo {
   }) async {
     final normalizedTitle = title.trim();
     final normalizedDescription = description.trim();
-
-    if (_useMockData) {
-      return _localSubmitResult(
-        category: category,
-        title: normalizedTitle,
-        description: normalizedDescription,
-        location: location,
-        photo: photo,
-      );
-    }
 
     final imageUrl = await _apiHelper.uploadPhoto(
       await XFile(photo.path).readAsBytes(),
@@ -59,24 +45,6 @@ class ReportRepo {
       category: category,
       title: normalizedTitle,
       description: normalizedDescription,
-      location: location,
-      photo: photo,
-    );
-  }
-
-  SubmittedIssueReport _localSubmitResult({
-    required ReportIssueCategory category,
-    required String title,
-    required String description,
-    required ReportLocationSelection location,
-    required CapturedIssuePhoto photo,
-  }) {
-    final suffix = 1080 + (DateTime.now().millisecond % 900);
-    return SubmittedIssueReport(
-      code: 'CC-$suffix',
-      category: category,
-      title: title,
-      description: description,
       location: location,
       photo: photo,
     );

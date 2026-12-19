@@ -192,7 +192,10 @@ class ApiBaseHelper {
         queryParameters: {...query, 'page': page, 'limit': 100},
       );
       final data = ApiConst.authData(result.data);
-      final items = (data[field] as List).cast<Map<String, dynamic>>();
+      final rawList = data[field];
+      final items = rawList is List
+          ? rawList.whereType<Map<String, dynamic>>().toList()
+          : const <Map<String, dynamic>>[];
       rows.addAll(items);
       if (data['hasMore'] != true || items.isEmpty) return rows;
     }

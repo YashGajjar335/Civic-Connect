@@ -891,6 +891,12 @@ class _ExploreViewState extends State<_ExploreView> {
               actionLabel: 'Retry',
               onAction: () => context.read<ExploreCubit>().retryLoadIssues(),
             )
+          else if (state.allIssues.isEmpty)
+            _buildBottomNoticeCard(
+              title: 'Nothing reported nearby yet.',
+              actionLabel: 'Refresh',
+              onAction: () => context.read<ExploreCubit>().retryLoadIssues(),
+            )
           else if (state.visibleIssues.isEmpty)
             _buildBottomNoticeCard(
               title: 'No issues match these filters nearby.',
@@ -1086,14 +1092,19 @@ class _ExploreViewState extends State<_ExploreView> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'No civic issues match the active filters.',
+                        state.allIssues.isEmpty
+                            ? 'Nothing reported nearby yet.'
+                            : 'No civic issues match the active filters.',
                         style: ResTextStyles.subtitle.copyWith(fontSize: 14.sp),
                       ),
                       SizedBox(height: 10.h),
                       TextButton(
-                        onPressed: () =>
-                            context.read<ExploreCubit>().resetFilters(),
-                        child: const Text('Reset filters'),
+                        onPressed: () => state.allIssues.isEmpty
+                            ? context.read<ExploreCubit>().retryLoadIssues()
+                            : context.read<ExploreCubit>().resetFilters(),
+                        child: Text(
+                          state.allIssues.isEmpty ? 'Refresh' : 'Reset filters',
+                        ),
                       ),
                     ],
                   ),

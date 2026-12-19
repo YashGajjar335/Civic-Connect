@@ -4,7 +4,7 @@ import 'package:equatable/equatable.dart';
 import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 
-/// Simulated or API-delivered neighborhood alert displayed on [AlertsScreen].
+/// Neighborhood alert delivered from the backend API for [AlertsScreen].
 class CivicAlertItem extends Equatable {
   /// Unique alert ID.
   final String id;
