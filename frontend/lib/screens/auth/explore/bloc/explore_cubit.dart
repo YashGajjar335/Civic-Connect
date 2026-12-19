@@ -369,14 +369,7 @@ class ExploreCubit extends Cubit<ExploreState> {
         allIssues: issues,
       );
       _emitFiltered(nextState, focusCameraOnSelected: false);
-    } on ApiException catch (e, stackTrace) {
-      unawaited(
-        AppTelemetry.recordError(
-          e,
-          stackTrace,
-          reason: 'Explore fetch issues failed (${e.statusCode ?? 'unknown'})',
-        ),
-      );
+    } on ApiException catch (e) {
       if (!isClosed) {
         emit(
           state.copyWith(

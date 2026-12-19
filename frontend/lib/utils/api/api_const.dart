@@ -3,18 +3,15 @@
 /// Configure [baseUrl] at build time using `--dart-define=BASE_URL=...` or
 /// update the default environment value once the backend URL is finalized.
 abstract final class ApiConst {
-  /// Default placeholder base URL used when `BASE_URL` is not configured.
-  static const String placeholderBaseUrl = 'https://api.example.com/v1';
+  /// Hosted Render backend API base URL used when `BASE_URL` is not configured.
+  static const String hostedBaseUrl =
+      'https://civic-connect-be-1hu4.onrender.com/api';
 
   /// Base URL for backend API requests.
   static const String baseUrl = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: placeholderBaseUrl,
+    defaultValue: hostedBaseUrl,
   );
-
-  /// Whether the app should use local/mock repository responses instead of
-  /// calling an unconfigured placeholder backend.
-  static bool get isMockEnvironment => baseUrl == placeholderBaseUrl;
 
   /// Default timeout for establishing connections and awaiting responses.
   static const Duration connectTimeout = Duration(seconds: 30);

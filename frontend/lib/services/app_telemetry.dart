@@ -47,7 +47,8 @@ final class FirebaseTelemetryBackend implements TelemetryBackend {
   const FirebaseTelemetryBackend();
 
   bool get _isFirebaseInitialized => Firebase.apps.isNotEmpty;
-  bool get _supportsCrashlytics => !kIsWeb && _isFirebaseInitialized;
+  bool get _supportsCrashlytics =>
+      !kIsWeb && !kDebugMode && _isFirebaseInitialized;
 
   @override
   List<NavigatorObserver> get navigatorObservers {
@@ -61,9 +62,12 @@ final class FirebaseTelemetryBackend implements TelemetryBackend {
 
   @override
   Future<void> initializeCrashlytics() async {
-    if (!_supportsCrashlytics) return;
+    if (kIsWeb || !_isFirebaseInitialized) return;
 
-    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(true);
+    await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
+      !kDebugMode,
+    );
+    if (kDebugMode) return;
 
     FlutterError.onError = (FlutterErrorDetails details) {
       FlutterError.presentError(details);

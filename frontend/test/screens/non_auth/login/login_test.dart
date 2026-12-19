@@ -32,11 +32,13 @@ void main() {
   });
 
   testWidgets(
-    'LoginScreen requires non-empty email/password and displays error snackbar on 401',
+    'LoginScreen validates email/password before calling API and displays error snackbar on 401',
     (tester) async {
+      var apiCalls = 0;
       final helper = ApiBaseHelper(
         baseUrl: 'https://api.example.com/v1',
         client: MockClient((_) async {
+          apiCalls++;
           return http.Response(
             jsonEncode({'message': 'Invalid credentials'}),
             401,
@@ -46,11 +48,12 @@ void main() {
 
       await tester.pumpWidget(_buildTestApp(helper));
 
-      // Empty submit triggers Validator messages
+      // Empty submit triggers Validator messages without calling the API
       await tester.tap(find.text('Sign in'));
       await tester.pump();
       expect(find.text('Email is required.'), findsOneWidget);
       expect(find.text('Password is required.'), findsOneWidget);
+      expect(apiCalls, 0);
 
       // Whitespace-only password still triggers required error
       await tester.enterText(
@@ -64,15 +67,30 @@ void main() {
       await tester.tap(find.text('Sign in'));
       await tester.pump();
       expect(find.text('Password is required.'), findsOneWidget);
+      expect(apiCalls, 0);
 
-      // Any non-empty password passes sign-in validation without complexity rules
+      // Weak password stops before calling the API
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Enter your password'),
         'secret',
       );
       await tester.tap(find.text('Sign in'));
+      await tester.pump();
+      expect(
+        find.text('Password must be at least 8 characters.'),
+        findsOneWidget,
+      );
+      expect(apiCalls, 0);
+
+      // Valid credentials hit the API and display 401 message
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Enter your password'),
+        'Wrong@123',
+      );
+      await tester.tap(find.text('Sign in'));
       await tester.pumpAndSettle();
 
+      expect(apiCalls, 1);
       expect(find.text('Invalid credentials'), findsOneWidget);
     },
   );

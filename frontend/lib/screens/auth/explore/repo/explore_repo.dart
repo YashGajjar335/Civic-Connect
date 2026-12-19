@@ -3,6 +3,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/api/api_const.dart';
+import 'package:civic_connect/utils/api/api_exceptions.dart';
 
 /// Repository managing nearby civic issues, place autocomplete, and user
 /// bookmark/support actions for `ExploreScreen`.
@@ -108,8 +109,7 @@ class ExploreRepo {
 
   bool get _useMockData =>
       _useMockOverride ??
-      (_apiHelper.client == null &&
-          _apiHelper.baseUrl == ApiConst.placeholderBaseUrl);
+      (_apiHelper.client == null && _apiHelper.baseUrl == ApiConst.baseUrl);
 
   /// Loads civic issues centered near ([latitude], [longitude]) with distances
   /// computed relative to that origin.
@@ -121,22 +121,26 @@ class ExploreRepo {
     if (_useMockData) {
       rawIssues = _buildMockIssues(latitude, longitude);
     } else {
-      final response = await _apiHelper.get(
-        ApiConst.issues,
-        queryParameters: {
-          'lat': latitude.toStringAsFixed(6),
-          'lng': longitude.toStringAsFixed(6),
-        },
-        requiresAuth: false,
-      );
-      final data = response.data;
-      final items = data is Map<String, dynamic>
-          ? (data['issues'] as List<dynamic>? ?? const [])
-          : (data is List<dynamic> ? data : const []);
-      rawIssues = items
-          .whereType<Map<String, dynamic>>()
-          .map(ExploreIssue.fromJson)
-          .toList();
+      try {
+        final response = await _apiHelper.get(
+          ApiConst.issues,
+          queryParameters: {
+            'lat': latitude.toStringAsFixed(6),
+            'lng': longitude.toStringAsFixed(6),
+          },
+          requiresAuth: false,
+        );
+        final data = response.data;
+        final items = data is Map<String, dynamic>
+            ? (data['issues'] as List<dynamic>? ?? const [])
+            : (data is List<dynamic> ? data : const []);
+        rawIssues = items
+            .whereType<Map<String, dynamic>>()
+            .map(ExploreIssue.fromJson)
+            .toList();
+      } on NotFoundException {
+        rawIssues = _buildMockIssues(latitude, longitude);
+      }
     }
 
     return rawIssues.map((issue) {

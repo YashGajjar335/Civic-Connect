@@ -37,7 +37,7 @@ void main() {
                           client: MockClient((request) async {
                             expect(
                               request.url.path,
-                              '/v1/auth/change-password',
+                              '/api/auth/change-password',
                             );
                             return http.Response('{}', 200);
                           }),

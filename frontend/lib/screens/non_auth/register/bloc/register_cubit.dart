@@ -30,14 +30,7 @@ class RegisterCubit extends Cubit<RegisterState> {
       if (!isClosed) {
         emit(RegisterSuccess(session));
       }
-    } on ApiException catch (e, stackTrace) {
-      unawaited(
-        AppTelemetry.recordError(
-          e,
-          stackTrace,
-          reason: 'Register API exception (${e.statusCode ?? 'unknown'})',
-        ),
-      );
+    } on ApiException catch (e) {
       if (!isClosed) {
         emit(RegisterFailure(e.message));
       }

@@ -28,15 +28,7 @@ class ChangePasswordCubit extends Cubit<ChangePasswordState> {
       if (!isClosed) {
         emit(const ChangePasswordSuccess());
       }
-    } on ApiException catch (e, stackTrace) {
-      unawaited(
-        AppTelemetry.recordError(
-          e,
-          stackTrace,
-          reason:
-              'Change password API exception (${e.statusCode ?? 'unknown'})',
-        ),
-      );
+    } on ApiException catch (e) {
       if (!isClosed) {
         emit(ChangePasswordFailure(e.message));
       }

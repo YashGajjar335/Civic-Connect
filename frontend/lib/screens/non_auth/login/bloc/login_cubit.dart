@@ -22,14 +22,7 @@ class LoginCubit extends Cubit<LoginState> {
       if (!isClosed) {
         emit(LoginSuccess(session));
       }
-    } on ApiException catch (e, stackTrace) {
-      unawaited(
-        AppTelemetry.recordError(
-          e,
-          stackTrace,
-          reason: 'Login API exception (${e.statusCode ?? 'unknown'})',
-        ),
-      );
+    } on ApiException catch (e) {
       if (!isClosed) {
         emit(LoginFailure(e.message));
       }
