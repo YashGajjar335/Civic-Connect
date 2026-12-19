@@ -14,6 +14,7 @@ import 'package:civic_connect/screens/auth/profile/profile.dart';
 import 'package:civic_connect/screens/auth/saved/saved.dart';
 import 'package:civic_connect/services/app_telemetry.dart';
 import 'package:civic_connect/services/auth_session.dart';
+import 'package:civic_connect/services/auth_session_cubit.dart';
 import 'package:civic_connect/utils/app_routes.dart';
 import 'package:civic_connect/widget/ui/common_loader.dart';
 
@@ -73,8 +74,13 @@ class _HomeScreenState extends State<HomeScreen> {
     return BlocConsumer<HomeCubit, HomeState>(
       listener: (context, state) {
         if (state is HomeSignedOut) {
-          unawaited(AuthSession.signOut());
-          unawaited(AppTelemetry.setUserId(null));
+          final authCubit = AuthSessionCubit.maybeOf(context);
+          if (authCubit != null) {
+            unawaited(authCubit.clearSession());
+          } else {
+            unawaited(AuthSession.signOut());
+            unawaited(AppTelemetry.setUserId(null));
+          }
           Navigator.of(
             context,
           ).pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);

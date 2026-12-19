@@ -74,5 +74,47 @@ void main() {
         );
       },
     );
+
+    test('parses complete AuthUserModel fields from Render login response', () async {
+      final helper = ApiBaseHelper(
+        baseUrl: 'https://api.example.com/v1',
+        client: MockClient((_) async {
+          return http.Response(
+            jsonEncode({
+              'success': true,
+              'data': {
+                'token': 'jwt-full-123',
+                'user': {
+                  'id': '6b26339b9d4ac01f185033e3',
+                  'name': 'ABC',
+                  'email': 'abc@gmail.com',
+                  'role': 'citizen',
+                  'assuranceTier': 'demo',
+                  'status': 'active',
+                  'createdAt': '2026-12-19T07:34:51.354Z',
+                },
+              },
+            }),
+            200,
+          );
+        }),
+      );
+
+      final repo = LoginRepo(helper);
+      final session = await repo.login(
+        email: 'abc@gmail.com',
+        password: 'Password@1',
+      );
+
+      expect(session.isLoggedIn, isTrue);
+      expect(session.token, 'jwt-full-123');
+      expect(session.id, '6b26339b9d4ac01f185033e3');
+      expect(session.name, 'ABC');
+      expect(session.email, 'abc@gmail.com');
+      expect(session.role, 'citizen');
+      expect(session.assuranceTier, 'demo');
+      expect(session.status, 'active');
+      expect(session.createdAt, DateTime.utc(2026, 12, 19, 7, 34, 51, 354));
+    });
   });
 }

@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:civic_connect/utils/api/api_const.dart';
 import 'package:civic_connect/utils/api/api_exceptions.dart';
 import 'package:civic_connect/utils/api/api_response.dart';
+import 'package:civic_connect/utils/app_logger.dart';
 
 /// Callback providing the current authentication token, if any.
 typedef TokenProvider = FutureOr<String?> Function();
@@ -167,8 +168,9 @@ class ApiBaseHelper {
   }) async {
     final ownsClient = this.client == null;
     final client = this.client ?? http.Client();
+    final stopwatch = Stopwatch()..start();
+    final uri = buildUri(endpoint, queryParameters);
     try {
-      final uri = buildUri(endpoint, queryParameters);
       final token = requiresAuth ? await tokenProvider?.call() : null;
       final mergedHeaders = <String, String>{
         ...ApiConst.defaultHeaders(token: token),
@@ -177,6 +179,12 @@ class ApiBaseHelper {
       final encodedBody = body == null
           ? null
           : (body is String ? body : jsonEncode(body));
+
+      AppLogger.info(
+        '--> $method $uri'
+        '${_formatBodyForLog(body, encodedBody)}',
+        tag: 'API',
+      );
 
       final response = await switch (method) {
         'GET' => client.get(uri, headers: mergedHeaders),
@@ -191,6 +199,12 @@ class ApiBaseHelper {
         _ => throw UnsupportedError('Unsupported HTTP method: $method'),
       }.timeout(timeout);
 
+      AppLogger.info(
+        '<-- ${response.statusCode} $method $uri (${stopwatch.elapsedMilliseconds}ms)\n'
+        'Response: ${response.body.trim().isEmpty ? '<empty>' : response.body}',
+        tag: 'API',
+      );
+
       return _handleResponse(
         statusCode: response.statusCode,
         rawBody: response.body,
@@ -199,8 +213,18 @@ class ApiBaseHelper {
     } on ApiException {
       rethrow;
     } on TimeoutException catch (e) {
+      AppLogger.error(
+        '<-- TIMEOUT $method $uri (${stopwatch.elapsedMilliseconds}ms)',
+        error: e,
+        tag: 'API',
+      );
       throw RequestTimeoutException(details: e);
     } on http.ClientException catch (e) {
+      AppLogger.error(
+        '<-- NETWORK ERROR $method $uri (${stopwatch.elapsedMilliseconds}ms)',
+        error: e,
+        tag: 'API',
+      );
       throw NetworkException(
         message: e.message.isNotEmpty
             ? e.message
@@ -208,13 +232,24 @@ class ApiBaseHelper {
         details: e,
       );
     } on FormatException catch (e) {
+      AppLogger.error(
+        '<-- FORMAT ERROR $method $uri (${stopwatch.elapsedMilliseconds}ms)',
+        error: e,
+        tag: 'API',
+      );
       throw FormatApiException(details: e);
     } catch (e) {
+      AppLogger.error(
+        '<-- ERROR $method $uri (${stopwatch.elapsedMilliseconds}ms)',
+        error: e,
+        tag: 'API',
+      );
       throw UnknownApiException(
         message: 'Unexpected error while communicating with server.',
         details: e,
       );
     } finally {
+      stopwatch.stop();
       if (ownsClient) {
         client.close();
       }
@@ -275,6 +310,25 @@ class ApiBaseHelper {
       }
     }
     return null;
+  }
+
+  static String _formatBodyForLog(Object? rawBody, String? encodedBody) {
+    if (encodedBody == null || encodedBody.isEmpty) return '';
+    if (rawBody is Map) {
+      final sanitized = <String, dynamic>{
+        for (final entry in rawBody.entries)
+          entry.key.toString(): _isSensitiveKey(entry.key.toString())
+              ? '***'
+              : entry.value,
+      };
+      return '\nRequest: ${jsonEncode(sanitized)}';
+    }
+    return '\nRequest: $encodedBody';
+  }
+
+  static bool _isSensitiveKey(String key) {
+    final lower = key.toLowerCase();
+    return lower.contains('password') || lower.contains('token');
   }
 
   static String _trimTrailingSlash(String value) =>
