@@ -8,6 +8,7 @@ import 'package:civic_connect/res/res_colors.dart';
 import 'package:civic_connect/res/res_text_styles.dart';
 import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
 import 'package:civic_connect/screens/auth/explore/repo/explore_repo.dart';
+import 'package:civic_connect/widget/ui/civic_map_pin.dart';
 import 'package:civic_connect/services/app_telemetry.dart';
 
 /// Signature allowing tests or alternative renderers to inject a custom
@@ -151,8 +152,8 @@ class _ExploreMapViewState extends State<ExploreMapView> {
         Marker(
           key: ValueKey('issue-marker-${issue.id}'),
           point: issue.latLng,
-          width: isSelected ? 52.r : 42.r,
-          height: isSelected ? 60.r : 50.r,
+          width: isSelected ? 40.r : 36.r,
+          height: isSelected ? 46.r : 42.r,
           alignment: Alignment.bottomCenter,
           child: GestureDetector(
             onTap: () => widget.onIssueSelected(issue),
@@ -331,22 +332,24 @@ class _SelectedLocationAnchorMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 28.r,
-      height: 28.r,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: ResColors.ink,
-        border: Border.all(color: ResColors.white, width: 2.5),
-        boxShadow: [
-          BoxShadow(
-            color: ResColors.ink.withValues(alpha: 0.28),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
+    return Center(
+      child: Container(
+        width: 14.r,
+        height: 14.r,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: ResColors.ink,
+          border: Border.all(color: ResColors.white, width: 2),
+          boxShadow: [
+            BoxShadow(
+              color: ResColors.ink.withValues(alpha: 0.22),
+              blurRadius: 5,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Icon(Icons.my_location, size: 8.r, color: ResColors.white),
       ),
-      child: Icon(Icons.my_location, size: 14.r, color: ResColors.white),
     );
   }
 }
@@ -359,68 +362,10 @@ class _IssuePinMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pinColor = issue.category.color;
-    return AnimatedScale(
-      scale: isSelected ? 1.18 : 1.0,
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.bottomCenter,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 38.r,
-            height: 38.r,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: pinColor,
-              border: Border.all(
-                color: isSelected ? ResColors.ink : ResColors.white,
-                width: isSelected ? 3 : 2.5,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: (isSelected ? pinColor : Colors.black).withValues(
-                    alpha: isSelected ? 0.36 : 0.22,
-                  ),
-                  blurRadius: isSelected ? 12 : 6,
-                  offset: const Offset(0, 3),
-                ),
-              ],
-            ),
-            child: Icon(
-              issue.category.icon,
-              size: 19.r,
-              color: ResColors.white,
-            ),
-          ),
-          CustomPaint(
-            size: Size(12.r, 7.r),
-            painter: _PinTipPainter(
-              color: isSelected ? ResColors.ink : pinColor,
-            ),
-          ),
-        ],
-      ),
+    return CivicMapPin(
+      color: issue.category.color,
+      icon: issue.category.icon,
+      isSelected: isSelected,
     );
   }
-}
-
-class _PinTipPainter extends CustomPainter {
-  final Color color;
-
-  const _PinTipPainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(0, 0)
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width / 2, size.height)
-      ..close();
-    canvas.drawPath(path, Paint()..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_PinTipPainter oldDelegate) => oldDelegate.color != color;
 }
