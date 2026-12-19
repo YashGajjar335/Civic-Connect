@@ -62,7 +62,8 @@ class SavedAlertPlace extends Equatable {
 /// Repository managing saved alert locations and followed issues for
 /// `SavedScreen`.
 class SavedRepo {
-  final ApiBaseHelper _apiHelper;
+  /// Shared API helper for saved-places & follow endpoints.
+  final ApiBaseHelper apiHelper;
   final ExploreRepo _exploreRepo;
   final bool? _useMockOverride;
 
@@ -76,20 +77,20 @@ class SavedRepo {
   ];
 
   /// Creates a [SavedRepo].
-  SavedRepo(this._apiHelper, {ExploreRepo? exploreRepo, bool? useMockData})
-    : _exploreRepo = exploreRepo ?? ExploreRepo(_apiHelper),
+  SavedRepo(this.apiHelper, {ExploreRepo? exploreRepo, bool? useMockData})
+    : _exploreRepo = exploreRepo ?? ExploreRepo(apiHelper),
       _useMockOverride = useMockData;
 
   bool get _useMockData =>
       _useMockOverride ??
-      (_apiHelper.client == null &&
-          _apiHelper.baseUrl == ApiConst.placeholderBaseUrl);
+      (apiHelper.client == null &&
+          apiHelper.baseUrl == ApiConst.placeholderBaseUrl);
 
   /// Fetches saved alert locations.
   Future<List<SavedAlertPlace>> fetchAlertPlaces() async {
     if (_useMockData) return List<SavedAlertPlace>.unmodifiable(_places);
 
-    final response = await _apiHelper.get(ApiConst.alertPlaces);
+    final response = await apiHelper.get(ApiConst.alertPlaces);
     final items = ApiConst.authData(response.data)['places'];
     return [
       if (items is List<dynamic>)
@@ -123,7 +124,7 @@ class SavedRepo {
       longitude = matches.first.longitude;
     }
 
-    await _apiHelper.post(
+    await apiHelper.post(
       ApiConst.alertPlaces,
       body: {
         'label': place.label,
@@ -143,7 +144,7 @@ class SavedRepo {
       return List<SavedAlertPlace>.unmodifiable(_places);
     }
 
-    await _apiHelper.delete(ApiConst.alertPlace(placeId));
+    await apiHelper.delete(ApiConst.alertPlace(placeId));
     return fetchAlertPlaces();
   }
 
@@ -157,7 +158,7 @@ class SavedRepo {
       return all.where((issue) => issue.isSaved).toList();
     }
 
-    final response = await _apiHelper.get(
+    final response = await apiHelper.get(
       ApiConst.followedIssues,
       queryParameters: {
         'lat': ExploreRepo.ahmedabadCenter.latitude.toStringAsFixed(6),
@@ -175,6 +176,6 @@ class SavedRepo {
   /// Stops following [issueId] on the backend.
   Future<void> unfollowIssue(String issueId) async {
     if (_useMockData) return;
-    await _apiHelper.delete(ApiConst.issueFollow(issueId));
+    await apiHelper.delete(ApiConst.issueFollow(issueId));
   }
 }

@@ -1,0 +1,57 @@
+# OS & Miscellaneous
+.DS_Store
+Thumbs.db
+*.class
+*.log
+*.pyc
+*.swp
+.history
+.svn/
+
+# IDE & Editors
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
+
+# Flutter & Dart Build / Tooling
+build/
+coverage/
+.dart_tool/
+.pub-cache/
+.pub/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/doc/api/
+app.*.symbols
+app.*.map.json
+*.apk
+*.aab
+*.ipa
+
+# Platform Ephemeral & Native Build Caches
+**/.gradle/
+**/.kotlin/
+**/.cxx/
+**/local.properties
+**/key.properties
+**/*.keystore
+**/*.jks
+**/GeneratedPluginRegistrant.java
+**/GeneratedPluginRegistrant.h
+**/GeneratedPluginRegistrant.m
+**/ios/Flutter/.last_build_id
+**/ios/Flutter/ephemeral/
+**/ios/Pods/
+**/linux/flutter/ephemeral/
+**/macos/Flutter/ephemeral/
+**/windows/flutter/ephemeral/
+
+# Node.js / Express Backend
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+npm-debug.log*
