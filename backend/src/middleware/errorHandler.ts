@@ -17,7 +17,8 @@ export function errorHandler(
   }
 
   if ((err as {code?: number})?.code === 11000) {
-    res.status(409).json({ error: "Email already registered" });
+    const email = "email" in ((err as {keyPattern?: object}).keyPattern ?? {});
+    res.status(409).json({ success: false, error: email ? "Email already registered" : "Already exists" });
     return;
   }
   if (err instanceof SyntaxError) {

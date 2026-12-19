@@ -1,3 +1,10 @@
+import 'dart:io';
+import 'dart:convert';
+import 'package:civic_connect/screens/auth/report/models/report_models.dart';
+import 'package:civic_connect/screens/auth/report/repo/report_repo.dart';
+import 'package:civic_connect/screens/auth/explore/repo/explore_repo.dart';
+import 'package:civic_connect/screens/auth/alerts/repo/alerts_repo.dart';
+import 'package:civic_connect/screens/auth/saved/repo/saved_repo.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:civic_connect/screens/non_auth/login/repo/login_repo.dart';
 import 'package:civic_connect/screens/non_auth/register/repo/register_repo.dart';
@@ -24,6 +31,64 @@ void main() {
     expect(await AuthSession.restore(), isNull);
     final active = await login.login(email: email, password: password);
     await LocalSessionStore.instance.saveSession(active);
+    final observer = await RegisterRepo(api).register(
+      fullName: 'Second Resident',
+      email: 'second@example.org',
+      password: password,
+    );
+    final other = AuthSession.client(token: observer.token);
+    final saved = SavedRepo(other);
+    final place = (await saved.addAlertPlace(
+      const SavedAlertPlace(
+        id: '',
+        label: 'Home',
+        areaSubtitle: 'Test point',
+        latitude: 23.0,
+        longitude: 72.5,
+      ),
+    )).single;
+    final dir = await Directory.systemTemp.createTemp();
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/photo.png');
+    await file.writeAsBytes(
+      base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      ),
+    );
+    final report = await ReportRepo(api).submitIssue(
+      category: ReportIssueCategory.pothole,
+      title: 'Test road',
+      description: 'Broken road',
+      location: const ReportLocationSelection(
+        latitude: 23,
+        longitude: 72.5,
+        label: 'Test point',
+      ),
+      photo: CapturedIssuePhoto(path: file.path, name: 'photo.png'),
+    );
+    final explore = ExploreRepo(other);
+    final issue = (await explore.fetchIssues(
+      latitude: 23,
+      longitude: 72.5,
+    )).single;
+    expect(issue.code, report.code);
+    expect(issue.imageUrl, contains('/uploads/'));
+    expect(issue.history.single.title, 'Reported');
+    expect((await explore.toggleBookmark(issue)).isSaved, true);
+    expect((await explore.toggleSupport(issue)).supporterCount, 1);
+    expect((await saved.fetchFollowedIssues()).single.id, issue.id);
+    final inbox = AlertsRepo(other);
+    final alert = (await inbox.fetchAlerts()).single;
+    expect(alert.issueId, issue.id);
+    await inbox.read(alert.id);
+    expect((await inbox.fetchAlerts()).single.isRead, true);
+    await other.put(
+      '/issues/${issue.id}/observation',
+      body: {'answer': 'present', 'round': 0},
+    );
+    await saved.unfollow(issue.id);
+    expect(await saved.fetchFollowedIssues(), isEmpty);
+    expect(await saved.removeAlertPlace(place.id), isEmpty);
     await ChangePasswordRepo(
       api,
     ).changePassword(currentPassword: password, newPassword: next);

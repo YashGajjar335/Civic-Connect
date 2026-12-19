@@ -1,3 +1,5 @@
+import 'package:civic_connect/screens/auth/explore/widgets/explore_map_view.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -134,13 +136,20 @@ void main() {
       expect(find.text('Garbage'), findsOneWidget);
 
       // Scroll horizontal category strip to inspect remaining categories
-      await tester.drag(find.byType(ListView).first, const Offset(-260, 0));
-      await tester.pumpAndSettle();
-      expect(find.text('Water Leakage'), findsOneWidget);
-      expect(find.text('Street Lights'), findsOneWidget);
-      expect(find.text('Lighting'), findsOneWidget);
-
-      await tester.drag(find.byType(ListView).first, const Offset(260, 0));
+      for (final label in ['Water Leakage', 'Street Lights', 'Lighting']) {
+        await tester.scrollUntilVisible(
+          find.text(label),
+          170,
+          scrollable: find
+              .descendant(
+                of: find.byType(ListView).first,
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        expect(find.text(label), findsOneWidget);
+      }
+      await tester.drag(find.byType(ListView).first, const Offset(900, 0));
       await tester.pumpAndSettle();
 
       // Horizontal issue carousel card & OpenFreeMap attribution
@@ -157,6 +166,11 @@ void main() {
       );
 
       // Tap marker for Maninagar garbage report -> synchronizes carousel card
+      tester
+          .widget<ExploreMapView>(find.byType(ExploreMapView))
+          .mapController
+          .move(const LatLng(22.9968, 72.6024), 15);
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('issue-marker-ahm-107')));
       await tester.pumpAndSettle();
       expect(
@@ -181,7 +195,10 @@ void main() {
       await tester.tap(find.byType(Switch).first);
       await tester.tap(find.text('Done'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('stub-map-night-false')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('stub-map-night-false')),
+        findsOneWidget,
+      );
 
       // Open Filter & Sort sheet and reset back to All issues
       await tester.tap(find.byTooltip('Filter and sort'));

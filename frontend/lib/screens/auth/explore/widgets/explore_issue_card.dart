@@ -26,6 +26,7 @@ class ExploreIssueCard extends StatelessWidget {
 
   /// Removes outer drop shadow when used inside flat bottom-sheet rows.
   final bool elevated;
+  final bool showDistance;
 
   /// Creates an [ExploreIssueCard].
   const ExploreIssueCard({
@@ -36,6 +37,7 @@ class ExploreIssueCard extends StatelessWidget {
     required this.onBookmarkTap,
     this.onSupportTap,
     this.elevated = true,
+    this.showDistance = true,
   });
 
   @override
@@ -115,7 +117,9 @@ class ExploreIssueCard extends StatelessWidget {
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      '${issue.formattedDistance()} · ${issue.formattedReportedTime()}',
+                      showDistance
+                          ? '${issue.formattedDistance()} · ${issue.formattedReportedTime()}'
+                          : issue.formattedReportedTime(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: ResTextStyles.caption.copyWith(fontSize: 12.sp),

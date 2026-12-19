@@ -43,6 +43,8 @@ class SavedCubit extends Cubit<SavedState> {
     required String label,
     required String areaSubtitle,
     int radiusMeters = 500,
+    double? latitude,
+    double? longitude,
   }) async {
     final trimmedLabel = label.trim();
     final trimmedArea = areaSubtitle.trim();
@@ -51,6 +53,8 @@ class SavedCubit extends Cubit<SavedState> {
       SavedAlertPlace(
         id: 'place-${DateTime.now().microsecondsSinceEpoch}',
         label: trimmedLabel,
+        latitude: latitude,
+        longitude: longitude,
         areaSubtitle: trimmedArea,
         radiusMeters: radiusMeters,
       ),
@@ -70,6 +74,7 @@ class SavedCubit extends Cubit<SavedState> {
 
   /// Unfollows a saved civic issue from the Following section.
   Future<void> unfollowIssue(String issueId) async {
+    await _repo.unfollow(issueId);
     final next = state.followedIssues
         .where((issue) => issue.id != issueId)
         .toList();

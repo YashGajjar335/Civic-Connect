@@ -158,6 +158,46 @@ class ApiBaseHelper {
     return resolved.replace(queryParameters: stringParams);
   }
 
+  Future<String> uploadPhoto(List<int> bytes, String filename) async {
+    final transport = client ?? http.Client();
+    try {
+      final request = http.MultipartRequest('POST', buildUri('/uploads'));
+      final token = await tokenProvider?.call();
+      if (token != null) request.headers['Authorization'] = 'Bearer $token';
+      request.files.add(
+        http.MultipartFile.fromBytes('photo', bytes, filename: filename),
+      );
+      final stream = await transport.send(request).timeout(timeout);
+      final response = await http.Response.fromStream(stream).timeout(timeout);
+      final result = _handleResponse(
+        statusCode: response.statusCode,
+        rawBody: response.body,
+        headers: response.headers,
+      );
+      return ApiConst.authData(result.data)['imageUrl'] as String;
+    } finally {
+      if (client == null) transport.close();
+    }
+  }
+
+  Future<List<Map<String, dynamic>>> pages(
+    String path,
+    String field, {
+    Map<String, dynamic> query = const {},
+  }) async {
+    final rows = <Map<String, dynamic>>[];
+    for (var page = 1; ; page++) {
+      final result = await get(
+        path,
+        queryParameters: {...query, 'page': page, 'limit': 100},
+      );
+      final data = ApiConst.authData(result.data);
+      final items = (data[field] as List).cast<Map<String, dynamic>>();
+      rows.addAll(items);
+      if (data['hasMore'] != true || items.isEmpty) return rows;
+    }
+  }
+
   Future<ApiResponse<dynamic>> _send({
     required String method,
     required String endpoint,
@@ -180,12 +220,6 @@ class ApiBaseHelper {
           ? null
           : (body is String ? body : jsonEncode(body));
 
-      AppLogger.info(
-        '--> $method $uri'
-        '${_formatBodyForLog(body, encodedBody)}',
-        tag: 'API',
-      );
-
       final response = await switch (method) {
         'GET' => client.get(uri, headers: mergedHeaders),
         'POST' => client.post(uri, headers: mergedHeaders, body: encodedBody),
@@ -201,7 +235,7 @@ class ApiBaseHelper {
 
       AppLogger.info(
         '<-- ${response.statusCode} $method $uri (${stopwatch.elapsedMilliseconds}ms)\n'
-        'Response: ${response.body.trim().isEmpty ? '<empty>' : response.body}',
+        '',
         tag: 'API',
       );
 
@@ -310,25 +344,6 @@ class ApiBaseHelper {
       }
     }
     return null;
-  }
-
-  static String _formatBodyForLog(Object? rawBody, String? encodedBody) {
-    if (encodedBody == null || encodedBody.isEmpty) return '';
-    if (rawBody is Map) {
-      final sanitized = <String, dynamic>{
-        for (final entry in rawBody.entries)
-          entry.key.toString(): _isSensitiveKey(entry.key.toString())
-              ? '***'
-              : entry.value,
-      };
-      return '\nRequest: ${jsonEncode(sanitized)}';
-    }
-    return '\nRequest: $encodedBody';
-  }
-
-  static bool _isSensitiveKey(String key) {
-    final lower = key.toLowerCase();
-    return lower.contains('password') || lower.contains('token');
   }
 
   static String _trimTrailingSlash(String value) =>

@@ -63,8 +63,7 @@ abstract final class AppRoutes {
       case report:
         return MaterialPageRoute<void>(
           settings: settings,
-          builder: (_) =>
-              ReportScreen(repo: ReportRepo(apiHelper ?? ApiBaseHelper())),
+          builder: (_) => ReportScreen(repo: ReportRepo(helper)),
         );
       case register:
         return MaterialPageRoute<void>(

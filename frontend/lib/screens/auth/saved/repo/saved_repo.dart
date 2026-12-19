@@ -8,6 +8,7 @@ import 'package:civic_connect/utils/api/api_base_helper.dart';
 class SavedAlertPlace extends Equatable {
   /// Stable identifier.
   final String id;
+  final double? latitude, longitude;
 
   /// Place nickname (e.g., `'Home'`, `'Work'`, `'College'`).
   final String label;
@@ -21,6 +22,8 @@ class SavedAlertPlace extends Equatable {
   /// Creates a [SavedAlertPlace].
   const SavedAlertPlace({
     required this.id,
+    this.latitude,
+    this.longitude,
     required this.label,
     required this.areaSubtitle,
     this.radiusMeters = 500,
@@ -33,46 +36,49 @@ class SavedAlertPlace extends Equatable {
 /// Repository managing saved alert locations and followed issues for
 /// `SavedScreen`.
 class SavedRepo {
-  /// Shared API helper for future saved-places & follow endpoints.
+  /// Shared API helper for saved-places & follow endpoints.
   final ApiBaseHelper apiHelper;
-  final ExploreRepo _exploreRepo;
+  SavedRepo(this.apiHelper, {ExploreRepo? exploreRepo});
+  Future<List<SavedAlertPlace>> fetchAlertPlaces() async {
+    final res = await apiHelper.get('/alert-places');
+    return [
+      for (final a in res.data['data']['places'])
+        SavedAlertPlace(
+          id: a['id'],
+          label: a['label'],
+          areaSubtitle: a['areaSubtitle'],
+          radiusMeters: a['radiusMeters'],
+          latitude: a['latitude'].toDouble(),
+          longitude: a['longitude'].toDouble(),
+        ),
+    ];
+  }
 
-  final List<SavedAlertPlace> _places = [
-    const SavedAlertPlace(
-      id: 'place-home',
-      label: 'Home',
-      areaSubtitle: 'Near LP Savani Road',
-      radiusMeters: 500,
-    ),
-  ];
-
-  /// Creates a [SavedRepo].
-  SavedRepo(this.apiHelper, {ExploreRepo? exploreRepo})
-    : _exploreRepo = exploreRepo ?? ExploreRepo(apiHelper);
-
-  /// Fetches saved alert locations.
-  Future<List<SavedAlertPlace>> fetchAlertPlaces() async =>
-      List<SavedAlertPlace>.unmodifiable(_places);
-
-  /// Adds a new alert location subscription.
   Future<List<SavedAlertPlace>> addAlertPlace(SavedAlertPlace place) async {
-    _places.removeWhere((p) => p.id == place.id);
-    _places.add(place);
-    return List<SavedAlertPlace>.unmodifiable(_places);
-  }
-
-  /// Removes a saved alert location by [placeId].
-  Future<List<SavedAlertPlace>> removeAlertPlace(String placeId) async {
-    _places.removeWhere((p) => p.id == placeId);
-    return List<SavedAlertPlace>.unmodifiable(_places);
-  }
-
-  /// Fetches followed/bookmarked civic issues.
-  Future<List<ExploreIssue>> fetchFollowedIssues() async {
-    final all = await _exploreRepo.fetchIssues(
-      latitude: ExploreRepo.ahmedabadCenter.latitude,
-      longitude: ExploreRepo.ahmedabadCenter.longitude,
+    await apiHelper.post(
+      '/alert-places',
+      body: {
+        'label': place.label,
+        'areaSubtitle': place.areaSubtitle,
+        'latitude': place.latitude,
+        'longitude': place.longitude,
+        'radiusMeters': place.radiusMeters,
+      },
     );
-    return all.where((issue) => issue.isSaved).toList();
+    return fetchAlertPlaces();
+  }
+
+  Future<List<SavedAlertPlace>> removeAlertPlace(String id) async {
+    await apiHelper.delete('/alert-places/$id');
+    return fetchAlertPlaces();
+  }
+
+  Future<List<ExploreIssue>> fetchFollowedIssues() async =>
+      (await apiHelper.pages(
+        '/users/me/followed-issues',
+        'issues',
+      )).map(ExploreIssue.fromJson).toList();
+  Future<void> unfollow(String id) async {
+    await apiHelper.delete('/issues/$id/follow');
   }
 }

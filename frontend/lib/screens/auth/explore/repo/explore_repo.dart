@@ -3,7 +3,6 @@ import 'package:latlong2/latlong.dart';
 import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
 import 'package:civic_connect/utils/api/api_const.dart';
-import 'package:civic_connect/utils/api/api_exceptions.dart';
 
 /// Repository managing nearby civic issues, place autocomplete, and user
 /// bookmark/support actions for `ExploreScreen`.
@@ -107,9 +106,7 @@ class ExploreRepo {
   }) : _useMockOverride = useMockData,
        _clock = clock ?? DateTime.now;
 
-  bool get _useMockData =>
-      _useMockOverride ??
-      (_apiHelper.client == null && _apiHelper.baseUrl == ApiConst.baseUrl);
+  bool get _useMockData => _useMockOverride ?? false;
 
   /// Loads civic issues centered near ([latitude], [longitude]) with distances
   /// computed relative to that origin.
@@ -121,26 +118,12 @@ class ExploreRepo {
     if (_useMockData) {
       rawIssues = _buildMockIssues(latitude, longitude);
     } else {
-      try {
-        final response = await _apiHelper.get(
-          ApiConst.issues,
-          queryParameters: {
-            'lat': latitude.toStringAsFixed(6),
-            'lng': longitude.toStringAsFixed(6),
-          },
-          requiresAuth: false,
-        );
-        final data = response.data;
-        final items = data is Map<String, dynamic>
-            ? (data['issues'] as List<dynamic>? ?? const [])
-            : (data is List<dynamic> ? data : const []);
-        rawIssues = items
-            .whereType<Map<String, dynamic>>()
-            .map(ExploreIssue.fromJson)
-            .toList();
-      } on NotFoundException {
-        rawIssues = _buildMockIssues(latitude, longitude);
-      }
+      final rows = await _apiHelper.pages(
+        ApiConst.issues,
+        'issues',
+        query: {'lat': latitude, 'lng': longitude},
+      );
+      rawIssues = rows.map(ExploreIssue.fromJson).toList();
     }
 
     return rawIssues.map((issue) {
@@ -224,8 +207,42 @@ class ExploreRepo {
     }
   }
 
+  Future<ExploreIssue> detail(String id) async {
+    final response = await _apiHelper.get('/issues/$id');
+    return ExploreIssue.fromJson(ApiConst.authData(response.data)['issue']);
+  }
+
+  Future<ExploreIssue> update(
+    ExploreIssue issue,
+    Map<String, dynamic> body, {
+    required bool officer,
+  }) async {
+    final path = '/issues/${issue.id}';
+    final response = officer
+        ? await _apiHelper.patch('$path/status', body: body)
+        : await _apiHelper.put('$path/observation', body: body);
+    return ExploreIssue.fromJson(
+      ApiConst.authData(response.data)['issue'],
+    ).copyWith(distanceMeters: issue.distanceMeters);
+  }
+
+  Future<ExploreIssue> _toggle(
+    ExploreIssue issue,
+    String action,
+    bool active,
+  ) async {
+    final path = '/issues/${issue.id}/$action';
+    final res = active
+        ? await _apiHelper.delete(path)
+        : await _apiHelper.post(path);
+    return ExploreIssue.fromJson(
+      ApiConst.authData(res.data)['issue'],
+    ).copyWith(distanceMeters: issue.distanceMeters);
+  }
+
   /// Toggles bookmark status for [issue] and persists it for the session.
   Future<ExploreIssue> toggleBookmark(ExploreIssue issue) async {
+    if (!_useMockData) return _toggle(issue, 'follow', issue.isSaved);
     final nextSaved = !issue.isSaved;
     _localOverrides[issue.id] = (
       isSaved: nextSaved,
@@ -237,6 +254,7 @@ class ExploreRepo {
 
   /// Toggles support/confirmation for [issue] and updates the count.
   Future<ExploreIssue> toggleSupport(ExploreIssue issue) async {
+    if (!_useMockData) return _toggle(issue, 'support', issue.isSupported);
     final nextSupported = !issue.isSupported;
     final nextCount = nextSupported
         ? issue.supporterCount + 1
@@ -283,7 +301,8 @@ class ExploreRepo {
         history: const [
           IssueHistoryEntry(
             title: 'In progress',
-            description: 'AMC sanitation vehicle dispatched for morning clearance.',
+            description:
+                'AMC sanitation vehicle dispatched for morning clearance.',
             timeLabel: '25 min ago',
             isCurrent: true,
           ),

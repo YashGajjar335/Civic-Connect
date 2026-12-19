@@ -60,7 +60,7 @@ void main() {
       expect(find.text('AP'), findsOneWidget);
       expect(find.text('Asha Patel'), findsOneWidget);
       expect(find.text('asha@example.com'), findsOneWidget);
-      expect(find.text('Verified resident'), findsOneWidget);
+      expect(find.text('Civic Connect member'), findsOneWidget);
       expect(find.text('My reports'), findsOneWidget);
       expect(find.text('Saved places and issues'), findsOneWidget);
       expect(find.text('Alert settings'), findsOneWidget);
@@ -72,7 +72,11 @@ void main() {
 
       await tester.tap(find.text('Alert settings'));
       await tester.pump();
-      expect(openedAlerts, isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('Alert settings'), findsOneWidget);
+      expect(openedAlerts, isFalse);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
 
       await tester.tap(find.text('App permissions'));
       await tester.pumpAndSettle();

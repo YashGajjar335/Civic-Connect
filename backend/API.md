@@ -1,0 +1,101 @@
+# Civic Connect API
+
+Base URL: `http://localhost:4000/api` (Android emulator: `http://10.0.2.2:4000/api`).
+
+Every response is `{ "success": true, "data": ... }` or `{ "success": false, "error": "message" }`.
+Send `Authorization: Bearer <token>` where the **Auth** column says `yes`. `optional` means
+the endpoint works without a token but fills in `isSaved` / `isSupported` when one is sent.
+
+## Auth (existing)
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| POST | `/auth/register` | no | Creates a session and returns `{token, user}`. Body: `name`, `email`, `password`. |
+| POST | `/auth/login` | no | `email`, `password`. Returns `{token, user}`. |
+| GET | `/auth/me` | yes | Current user. |
+| POST | `/auth/logout` | yes | Revoke this session. |
+| POST | `/auth/change-password` | yes | `currentPassword`, `newPassword`. Revokes all sessions. |
+
+## Issues
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/issues` | optional | Nearby issues. Query: `lat`, `lng` (both or neither), `radius` (m, default 50000), `category`, `status`, `since` (`24h`, `7d`, `30d` or ISO date), `q`, `sort` (`nearest`, `newest`, `support`, `relevant`), `page`, `limit` (max 100). Returns `{issues, page, limit, total, hasMore}`. |
+| GET | `/issues/:id` | optional | One issue by id or code (`CC-1001`). Returns `{issue}`. |
+| POST | `/issues` | yes | Report an issue. Body: `category`, `title`, `description?`, `latitude`, `longitude`, `locationLabel?`, `imageUrl?` (from `/uploads`). Automatically follows the report and returns the issue (201). |
+| POST / DELETE | `/issues/:id/support` | yes | Support or withdraw support. Idempotent. Returns `{issue}`. |
+| POST / DELETE | `/issues/:id/follow` | yes | Follow or unfollow. Idempotent. Returns `{issue}`. |
+| PATCH | `/issues/:id/status` | officer, moderator | Body: `status`, `note?`, `team?`, `imageUrl?`. Adds a history entry and alerts followers and the reporter. |
+| POST | `/uploads` | yes | `multipart/form-data`, field `photo` (JPEG, PNG or WebP, 5 MB max). Returns `{imageUrl}`. |
+
+Issue fields: `id, code, title, description, address, category, status, latitude, longitude,
+reportedAt, supporterCount, isSupported, isSaved, isMine, imageUrl, distanceMeters, history[]`.
+`history[]` is newest first: `{title, description, status, at, isCurrent}`.
+
+Categories: `pothole, garbage, water_leakage, street_lights, lighting, drainage, tree, notice, other`.
+Input also accepts aliases such as `waterLeakage`, `potholes` and `plantTreeIssues`.
+Statuses: `open, in_progress, repair_submitted, resolved, disputed, unconfirmed`.
+`GET /meta/categories` lists both with labels.
+
+## Resident verification and repair history
+
+Authenticated `PUT /issues/:id/observation` takes `{"round":0,"answer":"present"}` and returns `{issue}`.
+Read the current `round` from the issue first. Open and in-progress issues accept `present`, `absent` or `unsure`.
+Repair submitted and unconfirmed issues accept `fixed`, `still_there` or `unsure`.
+Each answer replaces that resident's previous answer in the phase. Only original `present` answers count
+toward `confirmedCount`. The existing `supporterCount` remains separate. The viewer sees `myObservation`.
+Reporters cannot verify their own issues. Notices, resolved cases and disputes are closed to voting.
+
+Entering repair submitted starts a new round. Stale rounds return 409. A `still_there` answer
+opens a dispute, adds history and triggers updates. Officers decide when to resolve a case.
+Use the status endpoint with an uploaded photo URL and team name for evidence.
+History entries include `team` and `imageUrl`. A new note or assignment can keep the same status.
+Search includes category labels. Use `sort=support` for descending supporter count.
+
+## Current user
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/users/me/issues` | yes | My reports. Query: `page`, `limit`. |
+| GET | `/users/me/followed-issues` | yes | Followed issues. Optional `lat`, `lng` add `distanceMeters`. |
+| PATCH | `/users/me` | yes | `name?`, `phone?`. Returns `{user}`. |
+
+## Alert settings
+
+Authenticated `GET` and `PATCH /users/me/alert-settings` read and partially update preferences.
+Send `latitude` and `longitude` together to set a private proximity point or `clearLocation: true` to remove it.
+The switches `near`, `places` and `updates` default to true. Set `digest` to true to let the client hide
+the unread dot without marking alerts as read. It defaults to false.
+An optional `radiusMeters` (100–5000) overrides the 500 m point default and individual saved-place radii.
+Updates reach nearby residents, followers and reporters unless disabled. Matching reasons share one alert.
+Actors do not receive alerts for their own actions.
+
+## Alert places
+
+A new issue inside a place's radius creates an alert for that user.
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/alert-places` | yes | `{places}`. |
+| POST | `/alert-places` | yes | `label`, `areaSubtitle?`, `latitude`, `longitude`, `radiusMeters?` (100 to 5000, default 500). Max 10 per user. |
+| PATCH | `/alert-places/:id` | yes | Any of the same fields. |
+| DELETE | `/alert-places/:id` | yes | |
+
+## Alerts
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/alerts` | yes | Query: `unreadOnly`, `page`, `limit`. Returns `{alerts, unreadCount, total, hasMore}`. |
+| GET | `/alerts/unread-count` | yes | `{unreadCount}`. |
+| PATCH | `/alerts/:id/read` | yes | Mark one read. |
+| POST | `/alerts/read-all` | yes | Mark all read. |
+
+## Demo data
+
+```
+npm run db     # only if MongoDB is not installed: starts one on 127.0.0.1:27017
+npm run seed   # creates demo users, 14 issues, places, supports, follows and alerts
+```
+
+Demo accounts (password `Demo@1234`, or `SEED_PASSWORD`): `asha@`, `ravi@`, `meera@` (citizens),
+`officer@`, `moderator@` + `civicconnect.demo`. Running the seed again replaces only these accounts' data.

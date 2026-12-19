@@ -31,8 +31,7 @@ class ExploreCubit extends Cubit<ExploreState> {
     LocalSessionStore? sessionStore,
     this.userEmail,
     DateTime Function()? clock,
-  }) : _locationService =
-           locationService ?? const GeolocatorLocationService(),
+  }) : _locationService = locationService ?? const GeolocatorLocationService(),
        _sessionStore = sessionStore ?? LocalSessionStore.instance,
        _clock = clock ?? DateTime.now,
        super(const ExploreState());
@@ -107,7 +106,9 @@ class ExploreCubit extends Cubit<ExploreState> {
   }
 
   /// Requests or refreshes current GPS coordinates and recenters the map.
-  Future<void> recenterToCurrentLocation({bool requestPermission = true}) async {
+  Future<void> recenterToCurrentLocation({
+    bool requestPermission = true,
+  }) async {
     final locationResult = await _locationService.getCurrentLocation(
       requestPermission: requestPermission,
     );
@@ -239,10 +240,7 @@ class ExploreCubit extends Cubit<ExploreState> {
     final results = await _repo.searchLocations(query);
     if (isClosed) return;
     emit(
-      state.copyWith(
-        locationSuggestions: results,
-        isSearchingLocations: false,
-      ),
+      state.copyWith(locationSuggestions: results, isSearchingLocations: false),
     );
   }
 
@@ -304,26 +302,42 @@ class ExploreCubit extends Cubit<ExploreState> {
 
   /// Toggles bookmark state on an issue via [ExploreRepo].
   Future<void> toggleBookmark(String issueId) async {
-    final existing = state.allIssues
-        .where((i) => i.id == issueId)
-        .firstOrNull;
+    final existing = state.allIssues.where((i) => i.id == issueId).firstOrNull;
     if (existing == null) return;
 
-    final updated = await _repo.toggleBookmark(existing);
-    if (isClosed) return;
-    _replaceIssue(updated);
+    try {
+      final updated = await _repo.toggleBookmark(existing);
+      if (!isClosed) _replaceIssue(updated);
+    } catch (_) {
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            status: ExploreLoadStatus.failure,
+            errorMessage: 'Could not sync the change. Retry.',
+          ),
+        );
+      }
+    }
   }
 
   /// Toggles citizen support count on an issue via [ExploreRepo].
   Future<void> toggleSupport(String issueId) async {
-    final existing = state.allIssues
-        .where((i) => i.id == issueId)
-        .firstOrNull;
+    final existing = state.allIssues.where((i) => i.id == issueId).firstOrNull;
     if (existing == null) return;
 
-    final updated = await _repo.toggleSupport(existing);
-    if (isClosed) return;
-    _replaceIssue(updated);
+    try {
+      final updated = await _repo.toggleSupport(existing);
+      if (!isClosed) _replaceIssue(updated);
+    } catch (_) {
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            status: ExploreLoadStatus.failure,
+            errorMessage: 'Could not sync the change. Retry.',
+          ),
+        );
+      }
+    }
   }
 
   /// Updates OpenFreeMap style, label visibility, and alert radius ring.
@@ -395,6 +409,20 @@ class ExploreCubit extends Cubit<ExploreState> {
         );
       }
     }
+  }
+
+  Future<void> loadDetail(String id) async {
+    final issue = await _repo.detail(id);
+    if (!isClosed) emit(state.copyWith(allIssues: [issue]));
+  }
+
+  Future<void> updateIssue(
+    ExploreIssue issue,
+    Map<String, dynamic> fields, {
+    bool officer = false,
+  }) async {
+    final updated = await _repo.update(issue, fields, officer: officer);
+    if (!isClosed) _replaceIssue(updated);
   }
 
   void _replaceIssue(ExploreIssue updated) {

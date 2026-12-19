@@ -41,6 +41,8 @@ enum IssueCategory {
     icon: Icons.waves_rounded,
     color: ResColors.categoryDrainage,
   ),
+  tree(label: 'Tree', icon: Icons.park_outlined, color: Colors.green),
+  other(label: 'Other', icon: Icons.place_outlined, color: Colors.blueGrey),
   notice(
     label: 'Notices',
     icon: Icons.campaign_outlined,
@@ -74,6 +76,8 @@ enum IssueCategory {
       'streetlights' => IssueCategory.streetLights,
       'lighting' || 'lightning' || 'power' => IssueCategory.lighting,
       'drainage' || 'drain' => IssueCategory.drainage,
+      'tree' => IssueCategory.tree,
+      'other' => IssueCategory.other,
       'notice' || 'notices' => IssueCategory.notice,
       _ => IssueCategory.potholes,
     };
@@ -105,6 +109,12 @@ enum IssueStatus {
     accentColor: ResColors.statusResolvedAccent,
     textColor: ResColors.statusResolvedText,
     backgroundColor: ResColors.statusResolvedBg,
+  ),
+  unconfirmed(
+    label: 'Unconfirmed',
+    accentColor: ResColors.statusRepairAccent,
+    textColor: ResColors.statusRepairText,
+    backgroundColor: ResColors.statusRepairBg,
   ),
   disputed(
     label: 'Disputed',
@@ -140,6 +150,7 @@ enum IssueStatus {
       'in_progress' || 'in progress' => IssueStatus.inProgress,
       'repair_submitted' || 'repair submitted' => IssueStatus.repairSubmitted,
       'resolved' => IssueStatus.resolved,
+      'unconfirmed' => IssueStatus.unconfirmed,
       'disputed' => IssueStatus.disputed,
       _ => IssueStatus.open,
     };
@@ -249,6 +260,7 @@ class IssueHistoryEntry extends Equatable {
 
   /// Human-readable timestamp relative to report creation.
   final String timeLabel;
+  final String? evidence;
 
   /// Highlights the latest active milestone with the primary accent dot.
   final bool isCurrent;
@@ -258,11 +270,18 @@ class IssueHistoryEntry extends Equatable {
     required this.title,
     required this.description,
     required this.timeLabel,
+    this.evidence,
     this.isCurrent = false,
   });
 
   @override
-  List<Object?> get props => [title, description, timeLabel, isCurrent];
+  List<Object?> get props => [
+    title,
+    description,
+    timeLabel,
+    isCurrent,
+    evidence,
+  ];
 }
 
 /// Civic infrastructure issue displayed on the Explore map and preview cards.
@@ -310,6 +329,9 @@ class ExploreIssue extends Equatable {
 
   /// Optional remote image URL when supplied by the backend API.
   final String? imageUrl;
+  final String? team, observation;
+  final bool isMine;
+  final int round, confirmedCount;
 
   /// Chronological progress entries shown in the issue detail sheet.
   final List<IssueHistoryEntry> history;
@@ -333,6 +355,11 @@ class ExploreIssue extends Equatable {
     this.isSupported = false,
     this.isSaved = false,
     this.imageUrl,
+    this.team,
+    this.observation,
+    this.isMine = false,
+    this.round = 0,
+    this.confirmedCount = 0,
     this.history = const [],
     this.distanceMeters = 0,
   });
@@ -363,7 +390,25 @@ class ExploreIssue extends Equatable {
       supporterCount: (json['supporterCount'] as num?)?.toInt() ?? 0,
       isSupported: json['isSupported'] == true,
       isSaved: json['isSaved'] == true,
+      team: json['team'],
+      observation: json['myObservation'],
+      isMine: json['isMine'] == true,
+      round: json['round'] ?? 0,
+      confirmedCount: json['confirmedCount'] ?? 0,
       imageUrl: json['imageUrl']?.toString(),
+      distanceMeters: (json['distanceMeters'] as num?)?.toDouble() ?? 0,
+      history: [
+        for (final entry in json['history'] ?? [])
+          IssueHistoryEntry(
+            evidence: entry['imageUrl'],
+            title: entry['title'],
+            description: entry['description'] ?? '',
+            isCurrent: entry['isCurrent'] == true,
+            timeLabel: DateTime.parse(
+              entry['at'],
+            ).toLocal().toString().substring(0, 16),
+          ),
+      ],
     );
   }
 
@@ -418,6 +463,11 @@ class ExploreIssue extends Equatable {
       isSupported: isSupported ?? this.isSupported,
       isSaved: isSaved ?? this.isSaved,
       imageUrl: imageUrl,
+      team: team,
+      isMine: isMine,
+      observation: observation,
+      round: round,
+      confirmedCount: confirmedCount,
       history: history,
       distanceMeters: distanceMeters ?? this.distanceMeters,
     );
@@ -439,6 +489,11 @@ class ExploreIssue extends Equatable {
     isSupported,
     isSaved,
     imageUrl,
+    team,
+    isMine,
+    observation,
+    round,
+    confirmedCount,
     history,
     distanceMeters,
   ];

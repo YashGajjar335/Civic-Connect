@@ -1,3 +1,4 @@
+import path from "node:path";
 import dotenv from "dotenv";
 
 dotenv.config();
@@ -16,4 +17,8 @@ export const env = {
   jwtSecret: required("JWT_SECRET"),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "7d",
   corsOrigin: process.env.CORS_ORIGIN ?? "*",
+  /** Where uploaded issue photos are stored. */
+  uploadDir: path.resolve(process.env.UPLOAD_DIR ?? "uploads"),
+  /** Public origin used in photo links. Defaults to the request host. */
+  publicBaseUrl: process.env.PUBLIC_BASE_URL,
 };

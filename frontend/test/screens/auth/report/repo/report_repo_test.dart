@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -21,26 +22,47 @@ void main() {
   );
 
   group('ReportRepo', () {
-    test('submits prototype report locally when mock mode is enabled', () async {
-      final repo = ReportRepo(ApiBaseHelper(), useMockData: true);
+    test(
+      'submits prototype report locally when mock mode is enabled',
+      () async {
+        final repo = ReportRepo(ApiBaseHelper(), useMockData: true);
 
-      final result = await repo.submitIssue(
-        category: ReportIssueCategory.pothole,
-        title: 'Deep road depression',
-        description: 'Hazard near school lane',
-        location: sampleLocation,
-        photo: samplePhoto,
-      );
+        final result = await repo.submitIssue(
+          category: ReportIssueCategory.pothole,
+          title: 'Deep road depression',
+          description: 'Hazard near school lane',
+          location: sampleLocation,
+          photo: samplePhoto,
+        );
 
-      expect(result.code, startsWith('CC-'));
-      expect(result.category, ReportIssueCategory.pothole);
-      expect(result.photo, samplePhoto);
-    });
+        expect(result.code, startsWith('CC-'));
+        expect(result.category, ReportIssueCategory.pothole);
+        expect(result.photo, samplePhoto);
+      },
+    );
 
     test('posts JSON report to API and maps validation error', () async {
+      final dir = await Directory.systemTemp.createTemp();
+      addTearDown(() => dir.delete(recursive: true));
+      final file = await File('${dir.path}/image.jpg').writeAsBytes([1, 2, 3]);
+      final samplePhoto = CapturedIssuePhoto(
+        path: file.path,
+        name: 'image.jpg',
+      );
       final client = MockClient((request) async {
+        if (request.url.path.endsWith('/uploads')) {
+          expect(
+            request.headers['content-type'],
+            contains('multipart/form-data'),
+          );
+          return http.Response(
+            '{"data":{"imageUrl":"/uploads/test.jpg"}}',
+            201,
+          );
+        }
         expect(request.url.path, contains('/issues'));
         final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body['imageUrl'], '/uploads/test.jpg');
         expect(body['category'], 'waterLeakage');
         return http.Response(jsonEncode({'code': 'CC-5501'}), 201);
       });
@@ -63,7 +85,8 @@ void main() {
         ApiBaseHelper(
           baseUrl: 'https://api.example.com/v1',
           client: MockClient(
-            (_) async => http.Response('{"message":"Invalid report payload"}', 422),
+            (_) async =>
+                http.Response('{"message":"Invalid report payload"}', 422),
           ),
         ),
         useMockData: false,

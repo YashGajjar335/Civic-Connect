@@ -1,3 +1,4 @@
+import 'package:civic_connect/services/auth_session.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -67,7 +68,7 @@ class ReportScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider<ReportCubit>(
       create: (_) => ReportCubit(
-        repo ?? ReportRepo(apiHelper ?? ApiBaseHelper()),
+        repo ?? ReportRepo(apiHelper ?? AuthSession.client()),
         locationService: locationService,
         cameraService: cameraService,
       )..initialize(),
@@ -83,10 +84,7 @@ class _ReportView extends StatefulWidget {
   final AppPermissionService permissionService;
   final ExploreMapLayerBuilder? mapLayerBuilder;
 
-  const _ReportView({
-    required this.permissionService,
-    this.mapLayerBuilder,
-  });
+  const _ReportView({required this.permissionService, this.mapLayerBuilder});
 
   @override
   State<_ReportView> createState() => _ReportViewState();
@@ -114,12 +112,12 @@ class _ReportViewState extends State<_ReportView> {
       ),
     );
     if (widget.mapLayerBuilder == null) {
-      _styleFuture = vt.StyleReader(
-        uri: ExploreMapLayerStyle.standard.styleUrl,
-      ).read().then((style) {
-        _loadedStyle = style;
-        return style;
-      });
+      _styleFuture = vt.StyleReader(uri: ExploreMapLayerStyle.standard.styleUrl)
+          .read()
+          .then((style) {
+            _loadedStyle = style;
+            return style;
+          });
     }
   }
 
@@ -244,7 +242,10 @@ class _ReportViewState extends State<_ReportView> {
           unawaited(
             AppTelemetry.logEvent(
               'report_submit_success',
-              parameters: {'code': report.code, 'category': report.category.name},
+              parameters: {
+                'code': report.code,
+                'category': report.category.name,
+              },
             ),
           );
           ScaffoldMessenger.of(context)
@@ -496,7 +497,9 @@ class _ReportViewState extends State<_ReportView> {
       onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: AppConstants.railMaxWidth),
+          constraints: const BoxConstraints(
+            maxWidth: AppConstants.railMaxWidth,
+          ),
           child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h + safeBottom),
             child: Form(
@@ -549,7 +552,8 @@ class _ReportViewState extends State<_ReportView> {
                         TextButton(
                           onPressed: isSubmitting
                               ? null
-                              : () => context.read<ReportCubit>().editLocation(),
+                              : () =>
+                                    context.read<ReportCubit>().editLocation(),
                           child: const Text('Change'),
                         ),
                       ],
@@ -627,6 +631,7 @@ class _ReportViewState extends State<_ReportView> {
                   ],
                   SizedBox(height: 18.h),
                   CommonTextField(
+                    key: const ValueKey('Issue title'),
                     title: 'Issue title',
                     controller: _titleController,
                     focusNode: _titleFocus,
@@ -640,6 +645,7 @@ class _ReportViewState extends State<_ReportView> {
                   ),
                   SizedBox(height: 16.h),
                   CommonTextField(
+                    key: const ValueKey('Description'),
                     title: 'Description',
                     controller: _descriptionController,
                     focusNode: _descriptionFocus,

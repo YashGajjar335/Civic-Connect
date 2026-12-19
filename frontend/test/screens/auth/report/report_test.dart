@@ -188,7 +188,7 @@ void main() {
       // Submit empty -> validation errors for all required parts
       await tester.ensureVisible(find.text('Submit issue'));
       await tester.tap(find.text('Submit issue'));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(find.text('Please select an issue category.'), findsOneWidget);
       expect(find.text('Issue title is required.'), findsOneWidget);
       expect(find.text('Description is required.'), findsOneWidget);
@@ -198,7 +198,10 @@ void main() {
       await tester.ensureVisible(find.text('Street Drainage'));
       await tester.tap(find.text('Street Drainage'));
       await tester.enterText(
-        find.widgetWithText(TextFormField, 'e.g. Deep pothole near school gate'),
+        find.widgetWithText(
+          TextFormField,
+          'e.g. Deep pothole near school gate',
+        ),
         'Blocked corner drain',
       );
       await tester.enterText(

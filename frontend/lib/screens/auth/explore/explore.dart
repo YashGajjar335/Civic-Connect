@@ -1,3 +1,4 @@
+import 'package:civic_connect/services/auth_session.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -89,7 +90,7 @@ class ExploreScreen extends StatelessWidget {
 
     return BlocProvider<ExploreCubit>(
       create: (_) => ExploreCubit(
-        repo ?? ExploreRepo(apiHelper ?? ApiBaseHelper()),
+        repo ?? ExploreRepo(apiHelper ?? AuthSession.client()),
         locationService: locationService,
         sessionStore: sessionStore,
         userEmail: userEmail,
@@ -413,8 +414,7 @@ class _ExploreViewState extends State<_ExploreView> {
   }
 
   Widget _buildTopAppBar(ExploreState state) {
-    final locationLabel =
-        state.selectedLocation?.name ?? 'Set your location';
+    final locationLabel = state.selectedLocation?.name ?? 'Set your location';
     final hasSearchQuery = state.searchQuery.trim().isNotEmpty;
 
     return Container(

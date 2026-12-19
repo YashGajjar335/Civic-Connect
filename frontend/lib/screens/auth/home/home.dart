@@ -36,7 +36,8 @@ class _HomeScreenState extends State<HomeScreen> {
     'profile',
   ];
 
-  int _unreadAlertsCount = 2;
+  int _unreadAlertsCount = 0;
+  final _versions = [0, 0, 0, 0];
 
   @override
   void initState() {
@@ -56,12 +57,20 @@ class _HomeScreenState extends State<HomeScreen> {
         parameters: {'tab': _tabNames[index]},
       ),
     );
+    setState(() => _versions[index]++);
     context.read<HomeCubit>().selectTab(index);
   }
 
-  void _onReportPressed() {
+  Future<void> _onReportPressed() async {
     unawaited(AppTelemetry.logEvent('dashboard_report_open'));
-    Navigator.of(context).pushNamed(AppRoutes.report);
+    await Navigator.of(context).pushNamed(AppRoutes.report);
+    if (mounted) {
+      setState(() {
+        for (int i = 0; i < 3; i++) {
+          _versions[i]++;
+        }
+      });
+    }
   }
 
   void _onSignOutPressed() {
@@ -97,11 +106,13 @@ class _HomeScreenState extends State<HomeScreen> {
             index: selectedIndex,
             children: [
               ExploreScreen(
+                key: ValueKey('explore-${_versions[0]}'),
                 userInitials: _initialsFor(session.name),
                 userEmail: session.email,
               ),
-              const SavedScreen(),
+              SavedScreen(key: ValueKey('saved-${_versions[1]}')),
               AlertsScreen(
+                key: ValueKey('alerts-${_versions[2]}'),
                 onUnreadCountChanged: (count) {
                   if (mounted && count != _unreadAlertsCount) {
                     setState(() => _unreadAlertsCount = count);

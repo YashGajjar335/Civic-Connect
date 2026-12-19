@@ -3,7 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:civic_connect/res/res_text_styles.dart';
-import 'package:civic_connect/screens/auth/explore/repo/explore_repo.dart';
+import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
 import 'package:civic_connect/screens/auth/saved/repo/saved_repo.dart';
 import 'package:civic_connect/screens/auth/saved/saved.dart';
 import 'package:civic_connect/utils/api/api_base_helper.dart';
@@ -29,15 +29,7 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(393, 852));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      final repo = SavedRepo(
-        ApiBaseHelper(),
-        exploreRepo: ExploreRepo(
-          ApiBaseHelper(),
-          useMockData: true,
-          enableOnlineGeocoding: false,
-        ),
-      );
-
+      final repo = TestSaved();
       await tester.pumpWidget(_wrapSavedApp(repo));
       await tester.pumpAndSettle();
 
@@ -49,6 +41,10 @@ void main() {
       expect(find.text('Streetlight out'), findsOneWidget);
 
       await tester.tap(find.text('Add place'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).last, 'Va');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vastrapur, Ahmedabad').last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Save alert location'));
       await tester.pumpAndSettle();
@@ -63,4 +59,33 @@ void main() {
       expect(find.text('Following · 1'), findsOneWidget);
     },
   );
+}
+
+class TestSaved extends SavedRepo {
+  TestSaved() : super(ApiBaseHelper());
+  final places = [
+    const SavedAlertPlace(id: '1', label: 'Home', areaSubtitle: 'Test'),
+  ];
+  @override
+  Future<List<SavedAlertPlace>> fetchAlertPlaces() async => List.of(places);
+  @override
+  Future<List<SavedAlertPlace>> addAlertPlace(SavedAlertPlace place) async {
+    expect(place.latitude, 23.0387);
+    places.add(place);
+    return fetchAlertPlaces();
+  }
+
+  @override
+  Future<List<SavedAlertPlace>> removeAlertPlace(String id) async {
+    places.removeWhere((p) => p.id == id);
+    return fetchAlertPlaces();
+  }
+
+  @override
+  Future<void> unfollow(String id) async {}
+  @override
+  Future<List<ExploreIssue>> fetchFollowedIssues() async => [
+    for (final title in ['Overflowing garbage bin', 'Streetlight out'])
+      ExploreIssue.fromJson({'title': title, 'id': title, 'isSaved': true}),
+  ];
 }

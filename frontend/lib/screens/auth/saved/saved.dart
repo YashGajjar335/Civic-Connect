@@ -1,3 +1,6 @@
+import 'package:civic_connect/screens/auth/explore/widgets/explore_issue_detail_sheet.dart';
+import 'package:civic_connect/screens/auth/explore/models/explore_models.dart';
+import 'package:civic_connect/services/auth_session.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -13,7 +16,7 @@ import 'package:civic_connect/screens/auth/saved/bloc/saved_cubit.dart';
 import 'package:civic_connect/screens/auth/saved/bloc/saved_state.dart';
 import 'package:civic_connect/screens/auth/saved/repo/saved_repo.dart';
 import 'package:civic_connect/services/app_telemetry.dart';
-import 'package:civic_connect/utils/api/api_base_helper.dart';
+
 import 'package:civic_connect/utils/validators/validator.dart';
 import 'package:civic_connect/widget/ui/common_loader.dart';
 import 'package:civic_connect/widget/view/common_button.dart';
@@ -38,7 +41,7 @@ class _SavedScreenState extends State<SavedScreen> {
   @override
   void initState() {
     super.initState();
-    _cubit = SavedCubit(widget.repo ?? SavedRepo(ApiBaseHelper()))
+    _cubit = SavedCubit(widget.repo ?? SavedRepo(AuthSession.client()))
       ..initialize();
     unawaited(
       AppTelemetry.logScreenView(
@@ -54,13 +57,25 @@ class _SavedScreenState extends State<SavedScreen> {
     super.dispose();
   }
 
+  Future<void> _sync(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not update saved items. Please retry.'),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> _openAddPlaceSheet() async {
     final formKey = GlobalKey<FormState>();
-    final labelController = TextEditingController(text: 'Work');
-    final areaController = TextEditingController(
-      text: ExploreRepo.curatedLocations[2].name,
-    );
-
+    var label = 'Work';
+    LocationOption? point;
+    final search = ExploreRepo(AuthSession.client());
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -93,7 +108,8 @@ class _SavedScreenState extends State<SavedScreen> {
                           ),
                         ),
                         IconButton(
-                          onPressed: () => Navigator.of(sheetContext).pop(false),
+                          onPressed: () =>
+                              Navigator.of(sheetContext).pop(false),
                           icon: Icon(Icons.close, size: 22.r),
                         ),
                       ],
@@ -101,24 +117,38 @@ class _SavedScreenState extends State<SavedScreen> {
                     SizedBox(height: 10.h),
                     CommonTextField(
                       title: 'Place label',
-                      controller: labelController,
+                      initialValue: label,
+                      onChanged: (v) => label = v,
                       hint: 'e.g. Home, Work, College',
                       validator: (v) =>
                           Validator.isEmpty(v, fieldName: 'Place label'),
                     ),
                     SizedBox(height: 12.h),
-                    CommonTextField(
-                      title: 'Neighborhood or road',
-                      controller: areaController,
-                      hint: 'e.g. Near LP Savani Road',
-                      validator: (v) =>
-                          Validator.isEmpty(v, fieldName: 'Neighborhood'),
+                    Autocomplete<LocationOption>(
+                      optionsViewOpenDirection: OptionsViewOpenDirection.up,
+                      displayStringForOption: (p) => p.name,
+                      optionsBuilder: (v) => search.searchLocations(v.text),
+                      onSelected: (v) => point = v,
+                      fieldViewBuilder: (context, controller, focus, submit) =>
+                          TextFormField(
+                            controller: controller,
+                            focusNode: focus,
+                            onFieldSubmitted: (_) => submit(),
+                            decoration: const InputDecoration(
+                              labelText: 'Search and select a neighborhood',
+                            ),
+                            validator: (v) => point == null || point!.name != v
+                                ? 'Choose a search result'
+                                : null,
+                          ),
                     ),
                     SizedBox(height: 18.h),
                     CommonButton(
                       label: 'Save alert location',
                       onPressed: () {
-                        if (!(formKey.currentState?.validate() ?? false)) return;
+                        if (!(formKey.currentState?.validate() ?? false)) {
+                          return;
+                        }
                         Navigator.of(sheetContext).pop(true);
                       },
                     ),
@@ -131,13 +161,15 @@ class _SavedScreenState extends State<SavedScreen> {
       },
     );
 
-    final label = labelController.text;
-    final area = areaController.text;
-    labelController.dispose();
-    areaController.dispose();
-
     if (!mounted || confirmed != true) return;
-    await _cubit.addPlace(label: label, areaSubtitle: area);
+    await _sync(
+      () => _cubit.addPlace(
+        label: label,
+        areaSubtitle: point!.name,
+        latitude: point!.latitude,
+        longitude: point!.longitude,
+      ),
+    );
   }
 
   @override
@@ -164,6 +196,14 @@ class _SavedScreenState extends State<SavedScreen> {
               return const Center(child: CommonLoader());
             }
 
+            if (state.status == SavedLoadStatus.failure) {
+              return Center(
+                child: TextButton(
+                  onPressed: _cubit.initialize,
+                  child: const Text('Could not load saved items. Retry'),
+                ),
+              );
+            }
             return ListView(
               padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 28.h),
               children: [
@@ -217,18 +257,13 @@ class _SavedScreenState extends State<SavedScreen> {
                       child: ExploreIssueCard(
                         issue: issue,
                         elevated: false,
-                        onTap: () {
-                          ScaffoldMessenger.of(context)
-                            ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  '${issue.title} · ${issue.status.label}',
-                                ),
-                              ),
-                            );
+                        showDistance: false,
+                        onTap: () async {
+                          await openIssue(context, issue.id);
+                          if (mounted) await _cubit.initialize();
                         },
-                        onBookmarkTap: () => _cubit.unfollowIssue(issue.id),
+                        onBookmarkTap: () =>
+                            _sync(() => _cubit.unfollowIssue(issue.id)),
                       ),
                     ),
                   ),
@@ -276,7 +311,7 @@ class _SavedScreenState extends State<SavedScreen> {
             ),
           ),
           IconButton(
-            onPressed: () => _cubit.removePlace(place.id),
+            onPressed: () => _sync(() => _cubit.removePlace(place.id)),
             tooltip: 'Remove place',
             icon: Icon(
               Icons.delete_outline,

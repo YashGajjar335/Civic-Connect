@@ -10,30 +10,50 @@ class AlertsCubit extends Cubit<AlertsState> {
   /// Creates an [AlertsCubit] backed by [_repo].
   AlertsCubit(this._repo) : super(const AlertsState());
 
+  bool get quiet => _repo.quiet;
+
   /// Loads alerts into memory.
   Future<void> initialize() async {
     emit(state.copyWith(status: AlertsLoadStatus.loading));
-    final items = await _repo.fetchAlerts();
-    if (!isClosed) {
-      emit(state.copyWith(status: AlertsLoadStatus.ready, items: items));
+    try {
+      final items = await _repo.fetchAlerts();
+      if (!isClosed) {
+        emit(state.copyWith(status: AlertsLoadStatus.ready, items: items));
+      }
+    } catch (_) {
+      if (!isClosed) emit(state.copyWith(status: AlertsLoadStatus.failure));
     }
   }
 
   /// Marks a single alert [alertId] as read.
-  void markRead(String alertId) {
-    final next = state.items
-        .map((item) => item.id == alertId ? item.copyWith(isRead: true) : item)
-        .toList();
-    if (!isClosed) {
-      emit(state.copyWith(items: next));
+  Future<void> markRead(String alertId) async {
+    try {
+      await _repo.read(alertId);
+      final next = state.items
+          .map(
+            (item) => item.id == alertId ? item.copyWith(isRead: true) : item,
+          )
+          .toList();
+      if (!isClosed) {
+        emit(state.copyWith(items: next));
+      }
+    } catch (_) {
+      if (!isClosed) emit(state.copyWith(status: AlertsLoadStatus.failure));
     }
   }
 
   /// Marks every alert as read.
-  void markAllRead() {
-    final next = state.items.map((item) => item.copyWith(isRead: true)).toList();
-    if (!isClosed) {
-      emit(state.copyWith(items: next));
+  Future<void> markAllRead() async {
+    try {
+      await _repo.readAll();
+      final next = state.items
+          .map((item) => item.copyWith(isRead: true))
+          .toList();
+      if (!isClosed) {
+        emit(state.copyWith(items: next));
+      }
+    } catch (_) {
+      if (!isClosed) emit(state.copyWith(status: AlertsLoadStatus.failure));
     }
   }
 
