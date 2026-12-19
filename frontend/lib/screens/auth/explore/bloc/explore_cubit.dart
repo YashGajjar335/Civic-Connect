@@ -19,7 +19,9 @@ class ExploreCubit extends Cubit<ExploreState> {
   final ExploreRepo _repo;
   final LocationService _locationService;
   final LocalSessionStore _sessionStore;
-  final String? _userEmail;
+
+  /// Optional email of the signed-in user for saving location preferences.
+  final String? userEmail;
   final DateTime Function() _clock;
 
   /// Creates an [ExploreCubit] backed by [_repo] and [_locationService].
@@ -27,12 +29,11 @@ class ExploreCubit extends Cubit<ExploreState> {
     this._repo, {
     LocationService? locationService,
     LocalSessionStore? sessionStore,
-    String? userEmail,
+    this.userEmail,
     DateTime Function()? clock,
   }) : _locationService =
            locationService ?? const GeolocatorLocationService(),
        _sessionStore = sessionStore ?? LocalSessionStore.instance,
-       _userEmail = userEmail,
        _clock = clock ?? DateTime.now,
        super(const ExploreState());
 
@@ -41,7 +42,7 @@ class ExploreCubit extends Cubit<ExploreState> {
   /// When neither exists yet, keeps `selectedLocation == null` so the user
   /// sets their location explicitly via GPS, search, or tapping the Ahmedabad map.
   Future<void> initialize() async {
-    final email = _userEmail?.trim();
+    final email = userEmail?.trim();
     if (email != null && email.isNotEmpty) {
       final savedLocation = await _sessionStore.getExploreLocation(
         userEmail: email,
@@ -346,7 +347,7 @@ class ExploreCubit extends Cubit<ExploreState> {
   }
 
   Future<void> _persistIfLoggedIn(LocationOption location) async {
-    final email = _userEmail?.trim();
+    final email = userEmail?.trim();
     if (email == null || email.isEmpty) return;
     await _sessionStore.saveExploreLocation(
       userEmail: email,

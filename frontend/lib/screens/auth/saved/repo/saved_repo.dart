@@ -33,7 +33,8 @@ class SavedAlertPlace extends Equatable {
 /// Repository managing saved alert locations and followed issues for
 /// `SavedScreen`.
 class SavedRepo {
-  final ApiBaseHelper _apiHelper;
+  /// Shared API helper for future saved-places & follow endpoints.
+  final ApiBaseHelper apiHelper;
   final ExploreRepo _exploreRepo;
 
   final List<SavedAlertPlace> _places = [
@@ -46,8 +47,8 @@ class SavedRepo {
   ];
 
   /// Creates a [SavedRepo].
-  SavedRepo(this._apiHelper, {ExploreRepo? exploreRepo})
-    : _exploreRepo = exploreRepo ?? ExploreRepo(_apiHelper);
+  SavedRepo(this.apiHelper, {ExploreRepo? exploreRepo})
+    : _exploreRepo = exploreRepo ?? ExploreRepo(apiHelper);
 
   /// Fetches saved alert locations.
   Future<List<SavedAlertPlace>> fetchAlertPlaces() async =>
