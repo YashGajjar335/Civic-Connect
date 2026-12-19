@@ -55,3 +55,6 @@ dist/
 .env.*
 !.env.example
 npm-debug.log*
+
+# Keep local API files outside version control
+/backend/
