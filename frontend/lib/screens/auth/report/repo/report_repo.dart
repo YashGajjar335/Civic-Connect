@@ -11,6 +11,38 @@ class ReportRepo {
   /// Creates a [ReportRepo] backed by [_apiHelper].
   ReportRepo(this._apiHelper);
 
+  Future<List<ExploreIssue>> nearby(ReportLocationSelection pin) async {
+    final rows = await _apiHelper.pages(
+      ApiConst.issues,
+      'issues',
+      query: {
+        'duplicateCheck': true,
+        'lat': pin.latitude,
+        'lng': pin.longitude,
+        'radius': 100,
+        'sort': 'nearest',
+      },
+    );
+    // Keep older deployments that ignore duplicateCheck compatible.
+    return rows
+        .where(
+          (row) =>
+              row['category'] != 'notice' &&
+              const {
+                'open',
+                'in_progress',
+                'repair_submitted',
+              }.contains(row['status']) &&
+              (row['distanceMeters'] as num? ?? double.infinity) <= 100,
+        )
+        .map(ExploreIssue.fromJson)
+        .toList();
+  }
+
+  Future<void> supportExisting(String id) async {
+    await _apiHelper.post('/issues/$id/support');
+  }
+
   /// Submits a newly reported civic issue with location, category, title,
   /// description, and camera photo metadata.
   Future<SubmittedIssueReport> submitIssue({

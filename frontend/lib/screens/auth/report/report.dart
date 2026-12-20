@@ -30,6 +30,8 @@ import 'package:civic_connect/widget/view/common_button.dart';
 import 'package:civic_connect/widget/view/common_permission_dialog.dart';
 import 'package:civic_connect/widget/view/common_textfield.dart';
 
+import 'package:civic_connect/screens/auth/report/nearby_reports.dart';
+
 /// Multi-step civic issue reporting screen:
 /// - Step 1: Select & confirm incident location on an interactive OpenFreeMap.
 /// - Step 2: Select category, fill details, capture photo with camera
@@ -91,6 +93,40 @@ class _ReportView extends StatefulWidget {
 }
 
 class _ReportViewState extends State<_ReportView> {
+  Future<void> _checkNearby() async {
+    final cubit = context.read<ReportCubit>();
+    final pin = cubit.state.selectedLocation;
+    final decision = await showModalBottomSheet<NearbyDecision>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => NearbyReports(cubit: cubit, pin: pin),
+    );
+    if (!mounted) return;
+    if (decision == NearbyDecision.supported) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Existing report supported. No new incident created.'),
+        ),
+      );
+      Navigator.pop(context);
+    } else if (decision == NearbyDecision.create) {
+      final current = cubit.state.selectedLocation;
+      if (pin.latitude != current.latitude ||
+          pin.longitude != current.longitude) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Location changed. Confirm the new pin to check nearby reports.',
+            ),
+          ),
+        );
+        return;
+      }
+      cubit.confirmLocation();
+    }
+  }
+
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
@@ -474,8 +510,7 @@ class _ReportViewState extends State<_ReportView> {
                       SizedBox(height: 12.h),
                       CommonButton(
                         label: 'Confirm Location',
-                        onPressed: () =>
-                            context.read<ReportCubit>().confirmLocation(),
+                        onPressed: _checkNearby,
                       ),
                     ],
                   ),

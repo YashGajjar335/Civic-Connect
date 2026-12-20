@@ -83,7 +83,30 @@ void main() {
     expect(issue.imageUrl, contains('/uploads/'));
     expect(issue.history.single.title, 'Reported');
     expect((await explore.toggleBookmark(issue)).isSaved, true);
-    expect((await explore.toggleSupport(issue)).supporterCount, 1);
+    final reports = ReportRepo(other);
+    const closePin = ReportLocationSelection(
+      latitude: 23.0004,
+      longitude: 72.5,
+      label: 'Around the corner',
+    );
+    final match = (await reports.nearby(closePin)).single;
+    expect(match.id, issue.id);
+    expect(match.distanceMeters, inInclusiveRange(40, 50));
+    expect(
+      await reports.nearby(
+        const ReportLocationSelection(
+          latitude: 23.002,
+          longitude: 72.5,
+          label: 'Further away',
+        ),
+      ),
+      isEmpty,
+    );
+    await reports.supportExisting(match.id);
+    await reports.supportExisting(match.id);
+    final supported = (await reports.nearby(closePin)).single;
+    expect(supported.isSupported, true);
+    expect(supported.supporterCount, 1);
     expect((await saved.fetchFollowedIssues()).single.id, issue.id);
     final inbox = AlertsRepo(other);
     final alert = (await inbox.fetchAlerts()).single;

@@ -24,8 +24,7 @@ class ReportCubit extends Cubit<ReportState> {
     this._repo, {
     LocationService? locationService,
     ReportCameraService? cameraService,
-  }) : _locationService =
-           locationService ?? const GeolocatorLocationService(),
+  }) : _locationService = locationService ?? const GeolocatorLocationService(),
        _cameraService = cameraService ?? ImagePickerReportCameraService(),
        super(ReportState());
 
@@ -55,7 +54,9 @@ class ReportCubit extends Cubit<ReportState> {
   }
 
   /// Recenters the pin to the device's current GPS position.
-  Future<void> recenterToCurrentLocation({bool requestPermission = true}) async {
+  Future<void> recenterToCurrentLocation({
+    bool requestPermission = true,
+  }) async {
     final result = await _locationService.getCurrentLocation(
       requestPermission: requestPermission,
     );
@@ -94,6 +95,11 @@ class ReportCubit extends Cubit<ReportState> {
       ),
     );
   }
+
+  Future<List<ExploreIssue>> nearby(ReportLocationSelection pin) =>
+      _repo.nearby(pin).timeout(const Duration(seconds: 10));
+
+  Future<void> supportExisting(String id) => _repo.supportExisting(id);
 
   /// Confirms the selected map pin and transitions to the details form step.
   void confirmLocation() {

@@ -71,6 +71,19 @@ class _TestReportPermissionGateway implements PermissionGateway {
 
 class _StubReportRepo extends ReportRepo {
   _StubReportRepo() : super(ApiBaseHelper());
+  List<ExploreIssue> matches = [];
+  String? supported;
+  bool offline = false;
+  @override
+  Future<List<ExploreIssue>> nearby(ReportLocationSelection pin) async {
+    if (offline) throw Exception('offline');
+    return matches;
+  }
+
+  @override
+  Future<void> supportExisting(String id) async {
+    supported = id;
+  }
 
   @override
   Future<SubmittedIssueReport> submitIssue({
@@ -139,6 +152,63 @@ Widget _buildReportTestHost({
 }
 
 void main() {
+  for (final choice in ['support', 'create', 'offline']) {
+    testWidgets('Nearby incident check: $choice', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 740));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final repo = _StubReportRepo()
+        ..offline = choice == 'offline'
+        ..matches = [
+          ExploreIssue.fromJson({
+            'id': 'test',
+            'title': 'Blocked road',
+            'distanceMeters': 32,
+            'category': 'pothole',
+            'status': 'open',
+          }),
+        ];
+      await tester.pumpWidget(
+        _buildReportTestHost(
+          locationService: _TestReportLocationService(
+            const LocationLookupResult(
+              status: LocationAccessStatus.deniedForever,
+            ),
+          ),
+          cameraService: _TestReportCameraService(
+            const CapturedIssuePhoto(path: 'test.jpg', name: 'test.jpg'),
+          ),
+          permissionService: AppPermissionService(
+            gateway: _TestReportPermissionGateway(),
+          ),
+          repo: repo,
+        ),
+      );
+      for (final label in ['Start Report', 'Confirm Location']) {
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+      expect(
+        find.text(
+          choice == 'offline'
+              ? 'Could not check nearby reports'
+              : 'Blocked road',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.text(
+          choice == 'support' ? 'Support instead (0)' : 'Create new incident',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(repo.supported, choice == 'support' ? 'test' : null);
+      expect(
+        find.text(choice == 'support' ? 'Start Report' : 'Pothole'),
+        findsOneWidget,
+      );
+    });
+  }
+
   testWidgets(
     'ReportScreen Step 1 location permission resume + Confirm Location -> Step 2 categories, camera permission resume, validation, and submit',
     (tester) async {
