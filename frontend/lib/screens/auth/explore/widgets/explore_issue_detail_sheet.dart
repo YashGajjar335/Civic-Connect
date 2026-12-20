@@ -1,5 +1,6 @@
 import 'package:civic_connect/services/auth_session.dart';
 import 'dart:async';
+import 'dart:typed_data';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:civic_connect/services/auth_session_cubit.dart';
@@ -279,7 +280,7 @@ class _IncidentPageState extends State<_IncidentPage> {
                         child: Text(item.value),
                       ),
                   ],
-                  onChanged: (v) => status = v!,
+                  onChanged: (v) => refresh(() => status = v!),
                 ),
                 DropdownButtonFormField<IssueSeverity>(
                   initialValue: severity,
@@ -309,23 +310,27 @@ class _IncidentPageState extends State<_IncidentPage> {
                   decoration: const InputDecoration(labelText: 'Progress note'),
                   onChanged: (v) => refresh(() => note = v.trim()),
                 ),
+                if (needsProof(status))
+                  Text(
+                    photo == null || note.isEmpty
+                        ? 'Resolving needs a photo taken after the repair and a note.'
+                        : 'Photo proof attached.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: photo == null || note.isEmpty
+                          ? Colors.red.shade700
+                          : _muted,
+                    ),
+                  ),
                 TextButton.icon(
                   icon: const Icon(Icons.add_a_photo_outlined),
                   label: Text(
                     photo == null ? 'Attach evidence' : 'Replace evidence',
                   ),
                   onPressed: () async {
-                    try {
-                      final file = await ImagePicker().pickImage(
-                        source: ImageSource.gallery,
-                        maxWidth: 1600,
-                        imageQuality: 80,
-                      );
-                      if (file != null && ctx.mounted) {
-                        refresh(() => photo = file);
-                      }
-                    } catch (_) {
-                      if (ctx.mounted) _error(ctx, 'Photo unavailable');
+                    final file = await choosePhoto(ctx);
+                    if (file != null && ctx.mounted) {
+                      refresh(() => photo = file);
                     }
                   },
                 ),
@@ -339,10 +344,11 @@ class _IncidentPageState extends State<_IncidentPage> {
             ),
             FilledButton(
               onPressed:
-                  note.isEmpty &&
-                      photo == null &&
-                      severity == issue.severity &&
-                      !confirmSeverity
+                  (needsProof(status) && (photo == null || note.isEmpty)) ||
+                      (note.isEmpty &&
+                          photo == null &&
+                          severity == issue.severity &&
+                          !confirmSeverity)
                   ? null
                   : () => Navigator.pop(ctx, true),
               child: const Text('Save'),
@@ -366,6 +372,468 @@ class _IncidentPageState extends State<_IncidentPage> {
         photo: photo,
       );
     }
+  }
+
+  bool get isStaff => widget.role == 'officer' || widget.role == 'moderator';
+
+  bool get isClosed =>
+      issue.status == IssueStatus.resolved ||
+      issue.status == IssueStatus.unconfirmed;
+
+  /// Moving to resolved needs photo proof, except for notices.
+  bool needsProof(String status) =>
+      status == 'resolved' &&
+      issue.status != IssueStatus.resolved &&
+      issue.category != IssueCategory.notice;
+
+  /// Lets the officer take a new photo or pick one from the gallery.
+  Future<XFile?> choosePhoto(BuildContext ctx) async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: ctx,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Take a photo'),
+              onTap: () => Navigator.pop(sheet, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from gallery'),
+              onTap: () => Navigator.pop(sheet, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return null;
+    try {
+      return await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1600,
+        imageQuality: 82,
+      );
+    } catch (_) {
+      if (ctx.mounted) _error(ctx, 'Photo unavailable');
+      return null;
+    }
+  }
+
+  /// Marks the case In Progress. For a reopened case this is "accept and
+  /// restart work", and followers are told work has restarted.
+  Future<void> startWork({required bool reopened}) async {
+    final i = issue;
+    var team = i.team ?? '';
+    var note = reopened
+        ? 'Reopened case accepted. Work restarted.'
+        : 'Work started on site.';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          reopened ? 'Accept reopened ${i.code}?' : 'Start work on ${i.code}?',
+        ),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                reopened
+                    ? 'The case moves to In Progress and followers are told that work has restarted.'
+                    : 'The case moves to In Progress and followers are notified.',
+              ),
+              TextFormField(
+                initialValue: team,
+                maxLength: 100,
+                decoration: const InputDecoration(labelText: 'Assigned team'),
+                onChanged: (v) => team = v.trim(),
+              ),
+              TextFormField(
+                initialValue: note,
+                maxLength: 500,
+                decoration: const InputDecoration(labelText: 'Note'),
+                onChanged: (v) => note = v.trim(),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(reopened ? 'Accept and restart work' : 'Mark in progress'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) {
+      await submit({
+        'status': 'in_progress',
+        'note': note.isEmpty ? 'Work started.' : note,
+        if (team.isNotEmpty) 'team': team,
+      }, officer: true);
+    }
+  }
+
+  /// Resolves the case with an after-repair photo and a note. The backend
+  /// rejects a resolution without both, and alerts followers.
+  Future<void> resolveWithProof() async {
+    final i = issue;
+    final photoRequired = i.category != IssueCategory.notice;
+    var note = '';
+    var team = i.team ?? '';
+    XFile? photo;
+    Future<Uint8List>? preview;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, refresh) {
+          Widget frame(String label, Widget? child) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 4),
+              AspectRatio(
+                aspectRatio: 4 / 3,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    color: const Color(0xfff2efff),
+                    child:
+                        child ??
+                        const Center(
+                          child: Icon(
+                            Icons.image_not_supported_outlined,
+                            color: _muted,
+                          ),
+                        ),
+                  ),
+                ),
+              ),
+            ],
+          );
+          return AlertDialog(
+            title: Text('Resolve ${i.code}'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    photoRequired
+                        ? 'Add a photo taken after the repair and describe what was done. Followers are notified.'
+                        : 'Describe how this notice was resolved. Followers are notified.',
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: frame(
+                          'Before',
+                          i.imageUrl == null ? null : picture(i.imageUrl!),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: frame(
+                          'After',
+                          preview == null
+                              ? null
+                              : FutureBuilder<Uint8List>(
+                                  future: preview,
+                                  builder: (_, snap) => snap.hasData
+                                      ? Image.memory(
+                                          snap.data!,
+                                          fit: BoxFit.cover,
+                                        )
+                                      : const Center(
+                                          child: CircularProgressIndicator(),
+                                        ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  TextButton.icon(
+                    icon: const Icon(Icons.add_a_photo_outlined),
+                    label: Text(
+                      photo == null ? 'Add after photo' : 'Replace after photo',
+                    ),
+                    onPressed: () async {
+                      final file = await choosePhoto(ctx);
+                      if (file != null && ctx.mounted) {
+                        refresh(() {
+                          photo = file;
+                          preview = file.readAsBytes();
+                        });
+                      }
+                    },
+                  ),
+                  TextFormField(
+                    maxLength: 500,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                      labelText: 'Resolution note',
+                      hintText: 'What was repaired or cleaned?',
+                    ),
+                    onChanged: (v) => refresh(() => note = v.trim()),
+                  ),
+                  TextFormField(
+                    initialValue: team,
+                    maxLength: 100,
+                    decoration: const InputDecoration(
+                      labelText: 'Team',
+                    ),
+                    onChanged: (v) => team = v.trim(),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: note.isEmpty || (photoRequired && photo == null)
+                    ? null
+                    : () => Navigator.pop(ctx, true),
+                child: const Text('Mark as resolved'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (ok == true && mounted) {
+      await submit(
+        {
+          'status': 'resolved',
+          'note': note,
+          if (team.isNotEmpty) 'team': team,
+        },
+        officer: true,
+        photo: photo,
+      );
+    }
+  }
+
+  Future<void> openVideo(String url) async {
+    try {
+      if (await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) {
+        return;
+      }
+    } catch (_) {}
+    if (mounted) _error(context, 'Video unavailable.');
+  }
+
+  /// Shows the citizen's newest reopen evidence and, for officers, the
+  /// button to accept the case and restart work.
+  Widget reopenPanel() {
+    final r = issue.lastReopen!;
+    final limit = issue.voting?['reopenLimit'] ?? 3;
+    final evidence = r.evidenceUrl;
+    return panel([
+      heading(
+        Icons.replay,
+        'Reopened case',
+        trailing: badge(
+          '${issue.reopens} of $limit',
+          Colors.red.shade700,
+          Icons.replay,
+        ),
+      ),
+      const SizedBox(height: 8),
+      Text(
+        r.timeLabel.isEmpty
+            ? 'A citizen reopened this incident with new evidence.'
+            : 'A citizen reopened this incident on ${r.timeLabel}.',
+        style: const TextStyle(color: _muted, fontSize: 13),
+      ),
+      if (r.note.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            '"${r.note}"',
+            style: const TextStyle(fontStyle: FontStyle.italic),
+          ),
+        ),
+      if (evidence != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: r.isVideo
+              ? OutlinedButton.icon(
+                  onPressed: () => openVideo(evidence),
+                  icon: const Icon(Icons.play_circle_outline),
+                  label: const Text('Play video evidence'),
+                )
+              : InkWell(
+                  onTap: () => gallery([evidence]),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(height: 170, child: picture(evidence)),
+                  ),
+                ),
+        ),
+      if (issue.resolutions.isNotEmpty)
+        const Padding(
+          padding: EdgeInsets.only(top: 8),
+          child: Text(
+            'The earlier resolution and its photos are shown below.',
+            style: TextStyle(color: _muted, fontSize: 12),
+          ),
+        ),
+      if (isStaff) ...[
+        const SizedBox(height: 10),
+        if (issue.status == IssueStatus.inProgress)
+          const Row(
+            children: [
+              Icon(Icons.check_circle_outline, size: 18, color: _purple),
+              SizedBox(width: 6),
+              Expanded(child: Text('Accepted. Work is in progress.')),
+            ],
+          )
+        else
+          FilledButton.icon(
+            onPressed: busy ? null : () => startWork(reopened: true),
+            icon: const Icon(Icons.play_arrow),
+            label: const Text('Accept and restart work'),
+          ),
+      ],
+    ]);
+  }
+
+  /// Before photo (the report) next to the latest after-repair photo, plus
+  /// earlier resolutions from before the case was reopened.
+  Widget resolutionPanel() {
+    final latest = issue.resolutions.first;
+    final current = issue.status == IssueStatus.resolved;
+    final pair = [?issue.imageUrl, ?latest.imageUrl];
+    Widget shot(String label, String? url) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(fontWeight: FontWeight.w700, color: _ink),
+        ),
+        const SizedBox(height: 4),
+        AspectRatio(
+          aspectRatio: 4 / 3,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: url == null
+                ? Container(
+                    color: const Color(0xfff2efff),
+                    alignment: Alignment.center,
+                    child: const Text(
+                      'No photo',
+                      style: TextStyle(color: _muted),
+                    ),
+                  )
+                : InkWell(
+                    onTap: () => gallery(pair, pair.indexOf(url)),
+                    child: picture(url),
+                  ),
+          ),
+        ),
+      ],
+    );
+    return panel([
+      heading(
+        Icons.compare_outlined,
+        current ? 'Before and after' : 'Previous resolution',
+      ),
+      if (!current)
+        const Padding(
+          padding: EdgeInsets.only(top: 6),
+          child: Text(
+            'This resolution was challenged and the case was reopened.',
+            style: TextStyle(color: _muted, fontSize: 13),
+          ),
+        ),
+      const SizedBox(height: 10),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: shot('Before', issue.imageUrl)),
+          const SizedBox(width: 10),
+          Expanded(child: shot('After', latest.imageUrl)),
+        ],
+      ),
+      if (latest.note.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(latest.note),
+        ),
+      Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(
+          [
+            ?latest.team,
+            if (latest.timeLabel.isNotEmpty) 'Resolved ${latest.timeLabel}',
+          ].join(' · '),
+          style: const TextStyle(color: _muted, fontSize: 12),
+        ),
+      ),
+      if (issue.resolutions.length > 1) ...[
+        const Divider(height: 24),
+        const Text(
+          'Earlier resolutions',
+          style: TextStyle(fontWeight: FontWeight.w700, color: _ink),
+        ),
+        for (final r in issue.resolutions.skip(1))
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    width: 56,
+                    height: 56,
+                    child: r.imageUrl == null
+                        ? const ColoredBox(
+                            color: Color(0xfff2efff),
+                            child: Icon(Icons.task_alt, color: _muted),
+                          )
+                        : InkWell(
+                            onTap: () => gallery([r.imageUrl!]),
+                            child: picture(r.imageUrl!),
+                          ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        r.note.isEmpty ? 'Resolved' : r.note,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Text(
+                        [?r.team, r.timeLabel]
+                            .where((s) => s.isNotEmpty)
+                            .join(' · '),
+                        style: const TextStyle(color: _muted, fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ]);
   }
 
   void redraw(VoidCallback change) => setState(change);
@@ -864,10 +1332,35 @@ class _IncidentPageState extends State<_IncidentPage> {
           );
         },
       ),
-      if (widget.role == 'officer' || widget.role == 'moderator')
-        OutlinedButton(
-          onPressed: busy ? null : edit,
-          child: const Text('Update case'),
+      if (isStaff)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: busy ? null : edit,
+                icon: const Icon(Icons.edit_note),
+                label: const Text('Update case'),
+              ),
+              // A reopened case is accepted from the Reopened case panel.
+              if (!i.isActiveReopen &&
+                  (i.status == IssueStatus.open ||
+                      i.status == IssueStatus.disputed))
+                OutlinedButton.icon(
+                  onPressed: busy ? null : () => startWork(reopened: false),
+                  icon: const Icon(Icons.engineering_outlined),
+                  label: const Text('Mark in progress'),
+                ),
+              if (!isClosed)
+                FilledButton.icon(
+                  onPressed: busy ? null : resolveWithProof,
+                  icon: const Icon(Icons.task_alt),
+                  label: const Text('Resolve with photo proof'),
+                ),
+            ],
+          ),
         ),
     ]);
   }
@@ -993,6 +1486,9 @@ class _IncidentPageState extends State<_IncidentPage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   summary(),
+                  if (issue.isActiveReopen && issue.lastReopen != null)
+                    reopenPanel(),
+                  if (issue.resolutions.isNotEmpty) resolutionPanel(),
                   if (issue.category != IssueCategory.notice) votePanel(),
                   impactPanel(),
                   history(),

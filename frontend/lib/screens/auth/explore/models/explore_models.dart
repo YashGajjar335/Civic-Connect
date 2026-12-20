@@ -391,6 +391,80 @@ class IssueHistoryEntry extends Equatable {
   ];
 }
 
+/// Formats a timestamp the same way as [IssueHistoryEntry.timeLabel].
+String _timeLabel(DateTime? at) =>
+    at == null ? '' : at.toLocal().toString().substring(0, 16);
+
+/// A resolution an officer recorded with an after-repair photo and note.
+class IssueResolution extends Equatable {
+  /// After-repair photo, or `null` for notices resolved with a note only.
+  final String? imageUrl;
+
+  /// Officer's resolution note.
+  final String note;
+
+  /// Team that did the work, if recorded.
+  final String? team;
+
+  /// When the issue was resolved.
+  final DateTime? at;
+
+  /// Creates an [IssueResolution].
+  const IssueResolution({this.imageUrl, this.note = '', this.team, this.at});
+
+  /// Parses one entry of the API's `resolutions` list.
+  factory IssueResolution.fromJson(Map<String, dynamic> json) =>
+      IssueResolution(
+        imageUrl: _evidenceUrl(json['imageUrl']?.toString()),
+        note: json['note']?.toString() ?? '',
+        team: json['team']?.toString(),
+        at: DateTime.tryParse(json['at']?.toString() ?? ''),
+      );
+
+  /// Local date and time, for example `2026-12-19 14:05`.
+  String get timeLabel => _timeLabel(at);
+
+  @override
+  List<Object?> get props => [imageUrl, note, team, at];
+}
+
+/// The newest request from a citizen to reopen a closed issue.
+class IssueReopen extends Equatable {
+  /// When the issue was reopened.
+  final DateTime? at;
+
+  /// What the citizen says is still wrong.
+  final String note;
+
+  /// New photo or video evidence, if attached.
+  final String? evidenceUrl;
+
+  /// Whether [evidenceUrl] is an MP4 video.
+  final bool isVideo;
+
+  /// Creates an [IssueReopen].
+  const IssueReopen({
+    this.at,
+    this.note = '',
+    this.evidenceUrl,
+    this.isVideo = false,
+  });
+
+  /// Parses the API's `lastReopen` object.
+  factory IssueReopen.fromJson(Map<String, dynamic> json) => IssueReopen(
+    at: DateTime.tryParse(json['at']?.toString() ?? ''),
+    note: json['note']?.toString() ?? '',
+    evidenceUrl: _evidenceUrl(json['imageUrl']?.toString()),
+    isVideo: json['isVideo'] == true,
+  );
+
+  /// Local date and time, for example `2026-12-19 14:05`.
+  String get timeLabel => _timeLabel(at);
+
+  @override
+  List<Object?> get props => [at, note, evidenceUrl, isVideo];
+}
+
 /// Civic infrastructure issue displayed on the Explore map and preview cards.
 class ExploreIssue extends Equatable {
   static const Distance _geodesic = Distance();
@@ -467,6 +541,22 @@ class ExploreIssue extends Equatable {
   /// Precomputed distance in meters from the currently selected location.
   final double distanceMeters;
 
+  /// Officer resolutions, newest first. The first is the current "after"
+  /// photo when the issue is resolved.
+  final List<IssueResolution> resolutions;
+
+  /// How many times citizens reopened this issue.
+  final int reopens;
+
+  /// The newest reopen request and its evidence, if any.
+  final IssueReopen? lastReopen;
+
+  /// Whether citizens reopened the issue and it is not closed again.
+  bool get isActiveReopen =>
+      reopens > 0 &&
+      status != IssueStatus.resolved &&
+      status != IssueStatus.unconfirmed;
+
   /// Creates an [ExploreIssue].
   const ExploreIssue({
     required this.id,
@@ -497,6 +587,9 @@ class ExploreIssue extends Equatable {
     this.credibility = IssueCredibility.unverified,
     this.history = const [],
     this.distanceMeters = 0,
+    this.resolutions = const [],
+    this.reopens = 0,
+    this.lastReopen,
   });
 
   /// Returns the [LatLng] coordinate for this issue's marker.
@@ -545,6 +638,14 @@ class ExploreIssue extends Equatable {
       credibility: IssueCredibility.fromKey(json['credibility']?.toString()),
       imageUrl: _evidenceUrl(json['imageUrl']?.toString()),
       distanceMeters: (json['distanceMeters'] as num?)?.toDouble() ?? 0,
+      resolutions: [
+        for (final entry in json['resolutions'] as List? ?? const [])
+          if (entry is Map<String, dynamic>) IssueResolution.fromJson(entry),
+      ],
+      reopens: (json['reopens'] as num?)?.toInt() ?? 0,
+      lastReopen: json['lastReopen'] is Map<String, dynamic>
+          ? IssueReopen.fromJson(json['lastReopen'] as Map<String, dynamic>)
+          : null,
       history: [
         for (final entry in json['history'] ?? [])
           IssueHistoryEntry(
@@ -625,6 +726,9 @@ class ExploreIssue extends Equatable {
       credibility: credibility,
       history: history,
       distanceMeters: distanceMeters ?? this.distanceMeters,
+      resolutions: resolutions,
+      reopens: reopens,
+      lastReopen: lastReopen,
     );
   }
 
@@ -658,5 +762,8 @@ class ExploreIssue extends Equatable {
     credibility,
     history,
     distanceMeters,
+    resolutions,
+    reopens,
+    lastReopen,
   ];
 }

@@ -11,6 +11,7 @@ import 'package:civic_connect/res/res_text_styles.dart';
 import 'package:civic_connect/services/app_permission_service.dart';
 import 'package:civic_connect/services/app_telemetry.dart';
 import 'package:civic_connect/screens/auth/profile/account_pages.dart';
+import 'package:civic_connect/screens/auth/profile/officer_queue.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:civic_connect/services/auth_session_cubit.dart';
 import 'package:civic_connect/widget/ui/civic_brand_logo.dart';
@@ -248,17 +249,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if ([
             'officer',
             'moderator',
-          ].contains(context.watch<AuthSessionCubit?>()?.state.user?.role))
+          ].contains(context.watch<AuthSessionCubit?>()?.state.user?.role)) ...[
             _buildMenuRow(
               icon: Icons.assignment_outlined,
               label: 'Officer queue',
               onTap: () => Navigator.push(
                 context,
+                MaterialPageRoute(builder: (_) => const OfficerQueuePage()),
+              ),
+            ),
+            _buildMenuRow(
+              icon: Icons.replay,
+              label: 'Reopened cases',
+              onTap: () => Navigator.push(
+                context,
                 MaterialPageRoute(
-                  builder: (_) => const ReportsPage(queue: true),
+                  builder: (_) =>
+                      const OfficerQueuePage(startOnReopened: true),
                 ),
               ),
             ),
+          ],
           Divider(height: 1.h, color: ResColors.line),
           _buildMenuRow(
             icon: Icons.bookmark_border,
